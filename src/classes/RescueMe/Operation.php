@@ -256,7 +256,7 @@
                 (string) $op_comments
             );
             
-            $values = array_exclude(prepare_values(self::$fields, $values),'op_closed');
+            $values = prepare_values(array_diff(self::$fields, array('op_closed')), $values);
             $this->id = DB::insert(self::TABLE, $values);
             
             if($this->id === FALSE) {
