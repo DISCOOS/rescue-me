@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+root=$1
+rev=$2
+[[ $root =~ ^/workspace/release-lab\.[a-zA-Z0-9]+$ && -d $root && ! -L $root ]]
+[[ $rev =~ ^[a-f0-9]{40}$ ]]
+verify_release(){
+ local path=$1 id=$2 tmp
+ [[ $id =~ ^[a-f0-9]{40}$ && -d $path && ! -L $path ]]
+ tmp=$(mktemp -d "$root/check.XXXXXXXX")
+ git archive "$id" src | tar -x -C "$tmp"
+ diff --no-dereference -qr "$path" "$tmp" || { echo "Local changes in $path" >&2; exit 1; }
+}
+if [[ -L $root/current ]];then
+ old=$(readlink "$root/current")
+ verify_release "$root/$old" "$old"
+ [[ $old != "$rev" ]] || exit 0
+fi
+if [[ ! -e $root/$rev ]];then
+ stage=$(mktemp -d "$root/build.XXXXXXXX")
+ git archive "$rev" src | tar -x -C "$stage"
+ mv -T "$stage" "$root/$rev"
+fi
+verify_release "$root/$rev" "$rev"
+ln -s "$rev" "$root/next"
+mv -Tf "$root/next" "$root/current"
+echo activated

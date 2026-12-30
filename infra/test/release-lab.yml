@@ -1,0 +1,13 @@
+- hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Exercise source activation in an isolated local directory
+      ansible.builtin.command:
+        argv:
+          - bash
+          - "{{ playbook_dir }}/activate-lab"
+          - "{{ lab }}"
+          - "{{ revision }}"
+      register: activation
+      changed_when: activation.stdout == 'activated'
