@@ -28,8 +28,8 @@
     $stmt->bind_param("s", $state) or die("Failed to bind param");
     $stmt->bind_result($users) or die ("Failed to bind result");
     $stmt->execute() or die("Failed to execute stmt");
-    $stmt->fetch() or die("Failed to fetch data");
     $stmt->store_result() or die("Failed to store result");
+    $stmt->fetch() or die("Failed to fetch data");
 
     // Status - last successful trace
     $type = "trace";
@@ -45,8 +45,8 @@
     }
     $stmt->bind_result($timestamp) or die ("Failed to bind result");
     $stmt->execute() or die("Failed to execute stmt");
-    $stmt->fetch() or die("Failed to fetch data");
     $stmt->store_result() or die("Failed to store result");
+    $stmt->fetch() or die("Failed to fetch data");
 
 
     $json["status"] = array(
@@ -81,22 +81,22 @@
         }
 
         $rs = mysql_query_fetch(
-            "call stats_get(NOW() + INTERVAL -$days DAY, '$params AND missing_answered IS NULL', null, null);"
+            "call ui_stats84_get(NOW() + INTERVAL -$days DAY, '$params AND missing_answered IS NULL', null, null);"
         );
         $no_response = $rs[0]['sum'];
 
         $rs = mysql_query_fetch(
-            "call stats_get(NOW() + INTERVAL -$days DAY, '$params AND missing_answered IS NOT NULL AND pos_id IS NULL', null, null);"
+            "call ui_stats84_get(NOW() + INTERVAL -$days DAY, '$params AND missing_answered IS NOT NULL AND pos_id IS NULL', null, null);"
         );
         $no_location = $rs[0]['sum'];
 
         $rs = mysql_query_fetch(
-            "call stats_get(NOW() + INTERVAL -$days DAY, '$params AND pos_id is NOT NULL', null, null);"
+            "call ui_stats84_get(NOW() + INTERVAL -$days DAY, '$params AND pos_id is NOT NULL', null, null);"
         );
         $located = $rs[0]['sum'];
 
         $rs = mysql_query_fetch(
-            "call stats_get(NOW() + INTERVAL -$days DAY, '$params', null, null);"
+            "call ui_stats84_get(NOW() + INTERVAL -$days DAY, '$params', null, null);"
         );
         $total = $rs[0]['sum'];
 

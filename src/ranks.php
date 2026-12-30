@@ -34,10 +34,10 @@ require 'config.php';
     function rank($type, $user_id, $days)  {
         $op_type = 'op_type="'.DB::escape($type).'"';
         $rs_total = mysql_query_fetch(
-            "call stats_get(NOW() + INTERVAL -$days DAY, '$op_type', 'user_id', null);"
+            "call ui_stats_get(NOW() + INTERVAL -$days DAY, '$op_type', 'user_id', null);"
         );
         $rs_located = mysql_query_fetch(
-            "call stats_get(NOW() + INTERVAL -$days DAY, '$op_type AND pos_id is NOT NULL', 'user_id', null);"
+            "call ui_stats_get(NOW() + INTERVAL -$days DAY, '$op_type AND pos_id is NOT NULL', 'user_id', null);"
         );
         $max = 0;
         $total = array();

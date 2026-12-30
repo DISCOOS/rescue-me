@@ -38,19 +38,19 @@
         }
 
         $no_response = mysql_query_fetch(
-            "call trend_get(NOW() + INTERVAL -$days DAY, $days, '$params AND missing_answered IS NULL', null);"
+            "call ui_trend_get(NOW() + INTERVAL -$days DAY, $days, '$params AND missing_answered IS NULL', null);"
         );
 
         $no_location = mysql_query_fetch(
-            "call trend_get(NOW() + INTERVAL -$days DAY, $days, '$params AND missing_answered IS NOT NULL AND pos_id IS NULL', null);"
+            "call ui_trend_get(NOW() + INTERVAL -$days DAY, $days, '$params AND missing_answered IS NOT NULL AND pos_id IS NULL', null);"
         );
 
         $located = mysql_query_fetch(
-            "call trend_get(NOW() + INTERVAL -$days DAY, $days, '$params AND pos_id IS NOT NULL', null);"
+            "call ui_trend_get(NOW() + INTERVAL -$days DAY, $days, '$params AND pos_id is NOT NULL', null);"
         );
 
         $total = mysql_query_fetch(
-            "call trend_get(NOW() + INTERVAL -$days DAY, $days, '$params', null);"
+            "call ui_trend_get(NOW() + INTERVAL -$days DAY, $days, '$params', null);"
         );
 
         // Post-processing ratios
