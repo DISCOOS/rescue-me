@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 lab=$(mktemp -d /workspace/release-lab.XXXXXXXX)
 echo "$lab"
+export HOME="$lab"
 export PYTHONPATH=/workspace/infra/tools/ansible-lib
 activate(){
  "$PYTHONPATH/bin/ansible-playbook" -i localhost, infra/test/release-lab.yml -e "lab=$lab revision=$1" >"$lab/run.log" || return 1
