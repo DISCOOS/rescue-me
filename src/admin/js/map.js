@@ -5,7 +5,7 @@ R.map.icons = new Array();
 if(typeof google !== "undefined") {
 
     R.map.icons["red"] = new google.maps.MarkerImage(
-            "http://www.google.com/intl/en_us/mapfiles/ms/micons/red-dot.png",
+            "https://www.google.com/intl/en_us/mapfiles/ms/micons/red-dot.png",
             // This marker is 32 pixels wide by 32 pixels tall.
             new google.maps.Size(32, 32),
             // The origin for this image is 0,0.
@@ -76,7 +76,7 @@ if(typeof google !== "undefined") {
             iconColor = "red";
         }
         if (!R.map.icons[iconColor]) {
-            R.map.icons[iconColor] = new google.maps.MarkerImage("http://www.google.com/intl/en_us/mapfiles/ms/micons/" + iconColor + "-dot.png",
+            R.map.icons[iconColor] = new google.maps.MarkerImage("https://www.google.com/intl/en_us/mapfiles/ms/micons/" + iconColor + "-dot.png",
                     // This marker is 32 pixels wide by 32 pixels tall.
                     new google.maps.Size(32, 32),
                     // The origin for this image is 0,0.
