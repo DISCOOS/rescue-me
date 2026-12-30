@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+git ls-tree -r --name-only HEAD:src | grep -E '\.(php|js|css|mo|po|html|sql)$|^composer\.(lock|json)$' | grep -ivE 'config|vendor|cache|session' | while IFS= read -r name; do
+  hash=$(git show "HEAD:src/$name" | sha256sum)
+  printf '%s  %s\n' "${hash%% *}" "$name"
+done
