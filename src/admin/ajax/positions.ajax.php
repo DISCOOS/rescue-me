@@ -15,7 +15,7 @@ session_write_close();
 // If a user exits the page, make sure the webserver closes after a while
 set_time_limit(120);
 // Counter to manually keep track of time elapsed (PHP's set_time_limit() is unrealiable while sleeping)
-$endtime = time() + 110;    
+$endtime = time() + 15;    
 while(time() <= $endtime){
     $positions = $missing->getAjaxPositions($num);
 
