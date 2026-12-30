@@ -23,6 +23,7 @@
     class Nexmo extends AbstractProvider implements Callback
     {
         const TYPE = 'RescueMe\SMS\Nexmo';
+        protected $user_id;
 
         private $errorCodes = array(0=>'Delivered',
                                     1=>'Unknown',
@@ -113,72 +114,77 @@
         
         protected function validateAccount($account)
         {
-            // Create SMS provider url
-            $url = utf8_decode
-            (
-                'https://rest.nexmo.com/account/get-balance/'.$account['key'].'/'.$account['secret']
-            );
-            
-            // Start request
-            $response = $this->invoke($url);
-            
-            $valid = (!is_null($response));
-            if($valid === false)
-            {
-                $this->error['code'] = Provider::FATAL;
-                $this->error['message'] = _('Invalid key or secret');
+            $this->error = null;
+            $response = $this->invoke('https://rest.nexmo.com/account/get-balance', $account);
+            if (isset($response['value']) && is_numeric($response['value'])) {
+                return true;
             }
-            return $valid;
-        } // validateAccount
-        
-        protected function _send($from, $to, $message, $account)
-        {            
-            
-            $from = urlencode( $from );
-            $message = urlencode( $message );
-            
-            // Create SMS provider url
-            $smsURL =  'https://rest.nexmo.com/sms/json'
-                       . '?api_key='.$account['key']
-                       . '&api_secret='.$account['secret']
-                       . '&from='.$from
-                       . '&to='.$to
-                       . '&text='.$message
-                       . '&status-report-req=1';
+            return $this->failed('Account validation failed');
+        }
 
-            // Require unicode message?
-            if(in_array(Properties::SMS_REQUIRE_UNICODE,
-                explode('|',Properties::get(Properties::SMS_REQUIRE, $this->user_id)))) {
-                $smsURL .= '&type=unicode';
+        protected function _send($from, $to, $message, $account)
+        {
+            $fields = array('from'=>$from, 'to'=>$to, 'text'=>$message, 'status-report-req'=>'true');
+            if (in_array(Properties::SMS_REQUIRE_UNICODE,
+                explode('|', Properties::get(Properties::SMS_REQUIRE, $this->user_id)))) {
+                $fields['type'] = 'unicode';
             }
-            
-            // Start request
-            $response = $this->invoke($smsURL);
-            
-            if (isset($response['messages'][0]['status']) && 
-                    $response['messages'][0]['status']==="0")
-            {
-                // Get first id
-                return $response['messages'][0]['message-id'];
+            $response = $this->invoke('https://rest.nexmo.com/sms/json', $account, $fields);
+            if (empty($response['messages'][0]) || !is_array($response['messages']) ||
+                !isset($response['message-count']) ||
+                (string)count($response['messages']) !== $response['message-count']) {
+                return $this->failed('SMS outcome unknown');
             }
-            
-            return $this->errors(array(array('fatal'=>utf8_encode($response['messages'][0]['error-text']),
-                                       'number'=>$response['messages'][0]['status'])));
-        } // _send
-        
-        private function invoke($url) {
-            
-            $curl = curl_init();
-            curl_setopt($curl, CURLOPT_URL, $url);
-            curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($curl, CURLOPT_HTTPHEADER, array('Accept: application/json'));
-            $res = trim(curl_exec($curl));
-            
-            return json_decode($res, TRUE);
-        } // invoke
-        
-        
+            foreach ($response['messages'] as $part) {
+                if (!isset($part['status']) || $part['status'] !== '0' ||
+                    empty($part['message-id']) || !is_string($part['message-id']) ||
+                    !preg_match('~\A[A-Za-z0-9_-]{1,255}\z~', $part['message-id'])) {
+                    return $this->failed('SMS not fully confirmed');
+                }
+            }
+            return $response['messages'][0]['message-id'];
+        }
+
+        private function failed($message)
+        {
+            $this->error = array('code'=>Provider::FATAL, 'message'=>$message);
+            return false;
+        }
+
+        private function invoke($url, $account, $fields = null)
+        {
+            $curl = curl_init($url);
+            if (!$curl) {
+                return false;
+            }
+            $options = array(
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 15,
+                CURLOPT_HTTPAUTH => CURLAUTH_BASIC,
+                CURLOPT_USERPWD => $account['key'].':'.$account['secret'],
+                CURLOPT_HTTPHEADER => array('Accept: application/json')
+            );
+            if ($fields !== null) {
+                $options[CURLOPT_POST] = true;
+                $options[CURLOPT_POSTFIELDS] = http_build_query($fields, '', '&');
+            }
+            if (!curl_setopt_array($curl, $options)) {
+                return false;
+            }
+            $body = curl_exec($curl);
+            $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            curl_close($curl);
+            if ($body === false || $status < 200 || $status >= 300) {
+                return false;
+            }
+            $data = json_decode($body, true);
+            return is_array($data) ? $data : false;
+        }
+
         public function getDialCodePattern() {
             return '\d{1,4}';
         }
@@ -193,19 +199,6 @@
         }        
                 
         
-        private function errors($errors) {
-            $messages = array();
-            foreach($errors as $error) {
-                if(isset($error['fatal'])) {
-                    $error['message'] = $error['fatal'];
-                }
-                $messages[] = $error['number'].":".$error['message'];
-            }
-            $this->error['code'] = Provider::FATAL;
-            $this->error['message'] = implode("\n", $messages);
-            return false;
-        }
-
         public function handle($params) {
 
             if(assert_isset_all($params,array('messageId','msisdn','status'))) {
