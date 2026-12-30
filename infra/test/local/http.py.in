@@ -1,0 +1,13 @@
+import http.client
+def req(who,path,post=None):
+ conn=http.client.HTTPConnection('127.0.0.1',int(os.environ['PORT']),timeout=10)
+ conn.request('POST' if post else 'GET',path,url.urlencode(post or {}),{'User-Agent':'Mozilla/5.0 (iPhone)','Cookie':cookies.get(who,''),'Content-Type':'application/x-www-form-urlencoded'})
+ r=conn.getresponse()
+ h=str(r.headers)
+ b=r.read().decode(errors='replace')
+ conn.close()
+ for cookie in r.headers.get_all('Set-Cookie',[]):
+  if cookie.startswith('PHPSESSID='):cookies[who]=cookie.split(';')[0]
+ expected_denial=(who,path) in [(3,'/admin/user/approve/2'),(3,'/admin/operation/close/1')]
+ assert (r.status==(403 if 'approve' in path else 404) if expected_denial else 200<=r.status<400),(path,r.status,b[:100])
+ return h,b

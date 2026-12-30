@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+P=/workspace/modern/infra/test/local
+if [[ ${1:-} != inner ]]; then
+ export WORK=$(mktemp -d /workspace/pilotrunXXXXXXXX)
+ echo "$WORK"
+ strace -f -qq -e trace=connect,sendto -o "$WORK/net" bash "$P/run" inner
+ if grep -E 'sa_family=AF_INET' "$WORK/net" | grep -Ev 'connect.*port=htons\(0\).*(["]::["]|["]0[.]0[.]0[.]0["])' | grep -v 'inet_addr("127.0.0.1")';then exit 1;fi
+ echo PASS network
+ exit
+fi
+cd "$WORK"
+export PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+install_local(){
+ ANSIBLE_REMOTE_TEMP=$PWD/temp ANSIBLE_HOME=$PWD/ansible PYTHONPATH=/workspace/infra/tools/ansible-lib /workspace/infra/tools/ansible-lib/bin/ansible-playbook -i localhost, -e ansible_python_interpreter=/usr/bin/python3 "$P/local.yml"
+}
+install_local
+pids=()
+cleanup(){ kill "${pids[@]}" 2>/dev/null || :; wait || :; }
+trap cleanup EXIT
+bash "$P/db" >mysql.log 2>&1 & pids+=($!)
+export LD_LIBRARY_PATH=/workspace/runtime/usr/lib/x86_64-linux-gnu
+/workspace/fpm/usr/sbin/php-fpm8.4 -F -y "$PWD/pool.conf" -c "$PWD/php.ini" & pids+=($!)
+/workspace/runtime/usr/sbin/apache2 -X -f "$PWD/http.conf" & pids+=($!)
+for i in {1..100};do if test -S fpm.sock && bash /workspace/modern/tests/lab/sql 84 -e 'select 1' 2>/dev/null;then break;fi;sleep .1;done
+python3 "$P/check.py" 84
+snapshot(){
+ bash /workspace/modern/tests/lab/sql 84 rescueme -e 'select * from operations;select * from missing;select * from positions;select * from users'
+ cat 84/src/outbox
+}
+snapshot >before
+install_local | tee second
+grep -Eq 'changed=0 ' second
+snapshot | cmp before -
+echo PASS rerun

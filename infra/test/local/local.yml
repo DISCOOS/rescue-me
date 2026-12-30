@@ -1,0 +1,20 @@
+- hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    work: "{{ lookup('env','WORK') }}"
+  tasks:
+    - assert:
+        that:
+          - work is match('^/workspace/pilotrun[0-9A-Za-z]{8}$')
+          - inventory_hostname == 'localhost'
+    - name: Build isolated candidate and initialize private MySQL
+      command: bash /workspace/modern/infra/test/local/build
+      args:
+        chdir: "{{ work }}"
+        creates: "{{ work }}/ready"
+    - name: Verify installed files
+      command: sha256sum --quiet -c manifest
+      args:
+        chdir: "{{ work }}"
+      changed_when: false

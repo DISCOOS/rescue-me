@@ -1,0 +1,41 @@
+set -euo pipefail
+P=$(dirname "$(realpath "$0")")
+test "$PWD" = "$WORK"
+bash /workspace/modern/tests/lab/setup 84
+cp 84/src/config.minify.tpl.php 84/src/config.minify.php
+sed -i "s/en_US/nb_NO/" 84/src/config.php
+git -C "$P" rev-parse HEAD >84/src/VERSION
+mkdir excluded
+mv 84/src/classes/RescueMe/SMS/{Clickatell,Sveve,UMS}.php excluded/
+sed "/extension=curl/d;s|/workspace/sessions|$PWD/84/src/sessions|;s|/workspace/dbtest/mock.sock|$PWD/84.sock|" /workspace/runtime/php.ini >php.ini
+cat >>php.ini <<END
+
+allow_url_fopen=0
+sendmail_path=/bin/false
+disable_functions=fsockopen,pfsockopen,stream_socket_client,exec,system,passthru,shell_exec,proc_open,popen
+date.timezone=UTC
+display_errors=0
+log_errors=1
+error_log=$PWD/php.log
+END
+cat >pool.conf <<END
+[global]
+error_log=$PWD/fpm.log
+[test]
+listen=$PWD/fpm.sock
+pm=ondemand
+pm.max_children=6
+clear_env=yes
+END
+sed -e "s|18234|$PORT|;s|/workspace/web|$PWD/84/src|g;4,6s|/workspace/runtime|$PWD|; /PHPIniDir/d; /LoadModule php_module/d; s|mpm_prefork|mpm_event|g" /workspace/runtime/http.conf | sed "/SetHandler/c SetHandler \"proxy:unix:$PWD/fpm.sock|fcgi://localhost/\"" >http.conf
+cat >>http.conf <<END
+LoadModule proxy_module usr/lib/apache2/modules/mod_proxy.so
+LoadModule proxy_fcgi_module usr/lib/apache2/modules/mod_proxy_fcgi.so
+<LocationMatch "^/(db|vendor|sessions|classes|outbox|config|install)">
+Require all denied
+</LocationMatch>
+END
+bash /workspace/modern/infra/test/local/db --initialize-insecure >init.log 2>&1
+find 84/src -type f -print0 | sort -z | xargs -0 sha256sum >manifest
+sha256sum php.ini pool.conf http.conf >>manifest
+touch ready
