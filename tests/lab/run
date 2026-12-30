@@ -45,7 +45,7 @@ echo '=== DR ==='
 BASE=/workspace/dbtest/usr SCHEMA="$W/55/src/db/rescueme.sql" LD_LIBRARY_PATH=/workspace/dbtest/usr/lib/x86_64-linux-gnu bash "$R/dr/drill.sh"
 echo '=== Independent SMS candidate ==='
 mkdir nexmo; cd nexmo
-git -C "$R" archive 647273a5e33d73aebccfb3b8acc0068acb3389cf src/classes tests/nexmo |tar -x
+git -C "$R/../.." archive 647273a5e33d73aebccfb3b8acc0068acb3389cf src/classes tests/nexmo |tar -x
 cp -r tests/nexmo/* .
 cp /workspace/legacy/ca.pem .
 bash run /workspace/legacy/php >legacy.log &
