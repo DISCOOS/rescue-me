@@ -1,0 +1,12 @@
+set -eu
+db=drill$RANDOM
+echo "$db" >dbname
+sed -i -E "s/define\('DB_NAME', '[^']+'\);/define('DB_NAME', '$db');/" app/config.php
+if test -f outbox;then mv outbox "$db.previous";fi
+for v in 55 84;do bash sql $v -e "SELECT VERSION(); SET GLOBAL read_only=OFF; CREATE DATABASE $db DEFAULT CHARACTER SET utf8; GRANT ALL ON $db.* TO synthetic@localhost";done
+bash sql 55 "$db" <app/db/rescueme.sql
+bash sql 55 "$db" <seed.sql
+/workspace/runtime/php -d output_buffering=4096 -d mysqli.default_socket=$PWD/55.sock send.php >send.log
+cat outbox
+old/usr/bin/mysqldump --no-defaults --socket=$PWD/55.sock -uroot --default-character-set=utf8 --single-transaction --skip-lock-tables "$db" >base.sql
+bash sql 84 "$db" <base.sql

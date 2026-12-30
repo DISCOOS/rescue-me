@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+mkdir -p files
+umask 077
+export LD_LIBRARY_PATH=$PWD/usr/lib/x86_64-linux-gnu
+old=$PWD/old/usr
+new=$PWD/usr
+mkdir -p data55/mysql data84
+if ! test -f data55/mysql/user.frm; then
+(echo 'use mysql;'; cat "$old"/share/mysql/mysql_system_tables{,_data}.sql)|"$old"/sbin/mysqld --no-defaults --basedir="$old" --datadir=$PWD/data55 --bootstrap --skip-networking >init55 2>&1
+fi
+if ! test -f data84/mysql.ibd; then
+"$new"/sbin/mysqld --no-defaults --initialize-insecure --basedir="$new" --datadir=$PWD/data84 --skip-networking --mysqlx=0 >init84 2>&1
+fi
+for v in 55 84;do
+b=$old;opt=(--secure-file-priv=$PWD/files)
+if [[ $v == 84 ]]; then b=$new;opt=(--mysqlx=0 --secure-file-priv=NULL);fi
+$b/sbin/mysqld --no-defaults --basedir=$b --datadir=$PWD/data$v --skip-networking --socket=$PWD/$v.sock --pid-file=$PWD/$v.pid --default-time-zone=+00:00 "${opt[@]}" >log$v 2>&1 &
+done
+wait

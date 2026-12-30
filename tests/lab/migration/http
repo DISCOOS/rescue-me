@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+sed "s|/workspace/dbtest/mock.sock|$PWD/$1.sock|" /workspace/runtime/php.ini >php.ini
+export LD_LIBRARY_PATH=/workspace/runtime/usr/lib/x86_64-linux-gnu
+/workspace/runtime/usr/sbin/apache2 -X -f $PWD/http.conf &
+pid=$!
+trap 'kill $pid;wait $pid || true' EXIT
+sleep .4
+kill -0 $pid
+shift
+curl --noproxy '*' -sS -A 'Mozilla/5.0 (iPhone)' "$@" >body
+grep -E 'Uncaught|Fatal|not found|location is received|ErrorException|NLF' body |cut -c1-230|head -4 || true

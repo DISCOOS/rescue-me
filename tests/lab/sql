@@ -1,0 +1,2 @@
+v=$1;shift
+exec ../dbtest/usr/bin/mariadb --no-defaults --protocol=socket --skip-ssl -uroot --socket="$PWD/$v.sock" --default-character-set=utf8mb4 -BN "$@"

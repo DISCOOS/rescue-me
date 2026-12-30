@@ -1,0 +1,66 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+unset PYTHONOPTIMIZE
+R=$(dirname "$(realpath "$0")")
+cd /workspace
+W=$(mktemp -d /workspace/regtest.XXXXXXXX)
+cd "$W"
+ln -s /workspace/cutover/{old,usr} .
+cleanup(){
+ cd "$W"
+ for v in 55 84;do
+  if [[ -s $v.pid ]];then
+   pid=$(cat "$v.pid")
+   if ps -p "$pid" -o args= | grep -Fq -- "--datadir=$W/data$v ";then kill -TERM "$pid" || true;fi
+  fi
+ done
+ wait "$server" || true
+}
+bash "$R/start" &
+server=$!
+trap cleanup EXIT
+bash "$R/setup"
+cp "$R/sql" .
+for i in {1..300};do
+ if [[ -S 55.sock && -S 84.sock ]] && bash sql 84 -e 'select 1' >/dev/null 2>&1;then break;fi
+ sleep .1
+done
+for v in 55 84;do
+ echo "=== $v ==="
+ python3 "$R/flow.py" "$v"
+done
+cmp 55.json 84.json
+echo 'PASS same links, repeated-event behaviour and operator SMS payloads'
+/workspace/legacy/php "$R/geo/utm.php" "$W/55/src/classes/gPoint.class.php"
+/workspace/runtime/php "$R/geo/utm.php" "$W/84/src/classes/gPoint.class.php"
+echo '=== Apache migration ==='
+cp "$R/migration/"* .
+sed -i "s|LAB|$W|g" http.conf
+cp -r 84/src app
+sed -i "s|APP_PATH.'outbox'|'$W/outbox'|;s/return 'mock-'.\$to;/return \$to==='00000000'?'DR-42':'OP-42';/" app/classes/RescueMe/SMS/Drill.php
+bash prepare
+python3 check.py
+echo '=== DR ==='
+BASE=/workspace/dbtest/usr SCHEMA="$W/55/src/db/rescueme.sql" LD_LIBRARY_PATH=/workspace/dbtest/usr/lib/x86_64-linux-gnu bash "$R/dr/drill.sh"
+echo '=== Independent SMS candidate ==='
+mkdir nexmo; cd nexmo
+git -C "$R" archive 647273a5e33d73aebccfb3b8acc0068acb3389cf src/classes tests/nexmo |tar -x
+cp -r tests/nexmo/* .
+cp /workspace/legacy/ca.pem .
+bash run /workspace/legacy/php >legacy.log &
+a=$!
+bash run /workspace/runtime/php >modern.log &
+b=$!
+wait "$a"
+wait "$b"
+cat legacy.log modern.log
+cd "$W"
+echo "DONE $W"
+python3 - <<'CHECK'
+import json
+d=json.load(open("84.json"))
+if d['repeated']!='1' or d['changed']:
+ print('HOLD duplicate position or changed receipt timestamp. Migration acceptance remains open.')
+ exit(2)
+CHECK

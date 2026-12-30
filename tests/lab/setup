@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+R=$(dirname "$(realpath "$0")")
+for v in ${@:-55 84};do
+mkdir "$v"
+rev=b013c1bc57ef54d50b06149fc19e02a6fb8d1930
+if [[ $v = 84 ]]; then rev=$(git -C "$R" rev-parse HEAD); fi
+git -C "$R" archive "$rev" src | tar -x -C "$v"
+(
+cd "$v"
+if [[ $v = 84 ]];then
+cp -r /workspace/slim/src/vendor src/
+else
+mkdir src/vendor; cp "$R/autoload.php" src/vendor/
+cp -r /workspace/runtime/psr/Psr src/classes/
+fi
+cd src
+mkdir sessions
+cp "$R/Drill.php" classes/RescueMe/SMS/
+echo synthetic > VERSION
+sed "2i define('GOOGLE_API_KEY','synthetic');
+s/'root'/'synthetic'/;s/define('SALT', '');/define('SALT', 'demo-stable');/;s/define('DEBUG', true)/define('DEBUG', false)/" config.tpl.php >config.php
+)
+done
