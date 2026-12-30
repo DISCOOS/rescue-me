@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+export PHP=$1 LEGACY_CA=$PWD/ca.pem
+"$PHP" -r '$v=curl_version();echo PHP_VERSION," ",$v["version"]," ",$v["ssl_version"],"\n";'
+"$PHP" -l src/classes/RescueMe/SMS/Nexmo.php
+"$PHP" lab/sms.php
+python3 lab/https.py
