@@ -14,6 +14,12 @@
     $user = User::verify();
     $granted = ($user instanceof User);
     
+    // Use user-specified locale and timezone
+    $id = ($granted ? $user->id : 0);
+    set_system_locale(DOMAIN_ADMIN, Properties::get(Properties::SYSTEM_LOCALE, $id));
+    $timezone = Properties::get(Properties::SYSTEM_TIMEZONE, $id);
+    TimeZone::set($timezone);
+
     // Force logon?
     if($granted === false) {
         
@@ -76,12 +82,6 @@
         $_GET['view'] = 'start';
     }
     
-    // Use user-specified locale and timezone
-    $id = ($user ? $user->id : 0);
-    set_system_locale(DOMAIN_ADMIN, Properties::get(Properties::SYSTEM_LOCALE, $id));
-    $timezone = Properties::get(Properties::SYSTEM_TIMEZONE, $id);
-    TimeZone::set($timezone);
-
     // Dispatch view
     switch($_GET['view']) {
         case 'logon':
