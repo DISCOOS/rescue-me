@@ -9,7 +9,7 @@ git -C "$R/../.." archive "$rev" src | tar -x -C "$v"
 (
 cd "$v"
 if [[ $v = 84 ]];then
-cp -r /workspace/slim/src/vendor src/
+COMPOSER_HOME=/workspace/comp-home COMPOSER_DISABLE_NETWORK=1 /workspace/runtime/php -d extension=phar -d extension=iconv /workspace/composer.phar install --working-dir=src --no-interaction --no-plugins --no-scripts --no-dev --no-progress
 else
 mkdir src/vendor; cp "$R/autoload.php" src/vendor/
 cp -r /workspace/runtime/psr/Psr src/classes/

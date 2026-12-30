@@ -2,6 +2,8 @@ set -euo pipefail
 P=$(dirname "$(realpath "$0")")
 test "$PWD" = "$WORK"
 bash /workspace/modern/tests/lab/setup 84
+mkdir "$PWD/cache"
+sed -i "s@^\$min_cachePath = .*@\$min_cachePath = '$PWD/cache';@" 84/src/min/config.php
 cp 84/src/config.minify.tpl.php 84/src/config.minify.php
 sed -i "s/en_US/nb_NO/" 84/src/config.php
 git -C "$P" rev-parse HEAD >84/src/VERSION
