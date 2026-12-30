@@ -211,7 +211,7 @@
                 if (empty($filter) === false) {
                     $filter = '(' . $filter . ') AND ';
                 }
-                $filter .= implode($where," OR ");
+                $filter .= implode(" OR ", $where);
             }
             
             return DB::count(
@@ -242,7 +242,7 @@
 
             if(empty($where) === false) {
 
-                $where = '(' . implode($where," OR ") . ')';
+                $where = '(' . implode(" OR ", $where) . ')';
 
                 $filter =  empty($filter) ? $where : '(' . $filter . ') AND ' . $where;
 

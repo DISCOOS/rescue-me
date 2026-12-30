@@ -239,7 +239,7 @@
         public static function count($tables, $filter='')
         {
             $tables = is_array($tables) ? $tables : array($tables);
-            $table = "`" . implode($tables, '`,`') . "`";
+            $table = "`" . implode('`,`', $tables) . "`";
 
             $query = "SELECT COUNT(*) FROM $table";
             
@@ -272,7 +272,7 @@
         public static function select($tables, $fields='*', $filter='', $order='', $limit = '')
         {
             $tables = is_array($tables) ? $tables : array($tables);
-            $table = "`" . implode($tables, '`,`') . "`";
+            $table = "`" . implode('`,`', $tables) . "`";
 
             if(is_string($fields) && in_array(strtoupper($fields), array('*','COUNT(*)')) === FALSE) {
                 $fields = "`" . ltrim(rtrim($fields,"`"),"`") . "`";

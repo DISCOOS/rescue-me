@@ -47,7 +47,7 @@
         $url = '';
         if(isset($_SERVER["SERVER_PROTOCOL"]))
         {
-            $s = empty($_SERVER["HTTPS"]) ? '' : ($_SERVER["HTTPS"] == "on") ? "s" : "";
+            $s = isset($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] === "on" ? "s" : "";
             $sp = strtolower($_SERVER["SERVER_PROTOCOL"]);
             $protocol = substr($sp, 0, strpos($sp, "/")) . $s;
             $url = $protocol . "://" . $_SERVER['SERVER_NAME'] . get_rescueme_uri();

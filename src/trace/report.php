@@ -15,6 +15,7 @@
 
     if ($id === false || $lat === false || $lon === false || $acc === false) { 
 
+         set_system_locale(DOMAIN_TRACE);
          $response = ILLEGAL_ARGUMENTS;
 
     } else {
@@ -34,6 +35,7 @@
             }
         }
         else {
+            set_system_locale(DOMAIN_TRACE);
             $response = sprintf(TRACE_S_NOT_FOUND, $id);
         }
     }

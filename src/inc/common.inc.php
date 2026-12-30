@@ -856,6 +856,7 @@
         if($to_num)
         {
             // Digital number  <<--  alphabet letter code
+            $out = 0;
             $len = strlen($in) - 1;
 
             for($t = $len; $t >= 0; $t--)
