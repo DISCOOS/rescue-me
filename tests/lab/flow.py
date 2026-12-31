@@ -136,3 +136,8 @@ assert sql('select count(*) from operations where op_closed is null')=='0'
 assert len(msgs())==5
 print('OBS mobile abort retains name and phone',sql("select count(*) from missing where missing_id=2 and missing_mobile='11000003' and missing_name<>''"))
 print('OBS log categories with fixture numbers',sql("SELECT name,count(*) FROM logs WHERE CONCAT_WS(' ',message,context) REGEXP '1100000[23]|1000000[23]' GROUP BY name"))
+if v=='84':
+ assert sql("SELECT COUNT(*) FROM logs WHERE name='trace' AND message LIKE 'Location request %'")=='4'
+ assert sql("SELECT COUNT(*) FROM logs WHERE name='sms' AND message LIKE 'SMS delivered for missing %'")=='3'
+ assert sql("SELECT COUNT(*) FROM logs WHERE CONCAT_WS(' ',message,context) REGEXP '1100000[23]|1000000[23]|/l/(NLN|NLa)'")=='0'
+ print('PASS fixture numbers and tracking URLs absent from log messages and context')
