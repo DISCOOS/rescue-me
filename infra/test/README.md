@@ -1,0 +1,23 @@
+# Test release runbook
+
+This branch contains local Ansible tests and staging tools. The live test host still requires operator-managed configuration and an Apache restart. The full OpenTofu environment and private settings are outside this checkout.
+
+## Prepare and stage
+
+1. Run the [lab checks](../../tests/lab/README.md). Record the exact commit from the build's VERSION file. Check the Git history for any emergency edits.
+2. Run `bash infra/test/source-manifest` from the Git root. Feed the output to `check-source.py` from the source directory being compared. It checks selected tracked files only. Review extra files, configuration, dependencies and excluded SMS adapters separately.
+3. With WORK set to the successful lab directory, run `python3 infra/test/package.py "$WORK/84/src" > "$WORK/release.pkg"`. Keep the package private. It includes bundled files and hashes and needs matching source files on the destination.
+4. On the verified test host only, run the reviewed stage.py from the pilotrun working directory with the package on standard input. It reads the reference tree at `84/src` and verifies `releases/<commit>`. Repeat the check before activation. Stop on unexpected differences. Never write runtime files into the verified tree.
+5. Prepare a private runtime copy under a separate directory with its own cache outside the document root. Supply test configuration locally. Keep existing test sessions and the mock outbox available across switches. Confirm that Drill is selected and external delivery is blocked. The presence of a mock class alone is insufficient.
+
+## Activate and reverse
+
+Save the active Apache configuration and check both configurations with Apache's syntax test. Preserve TLS, IP restrictions and denied paths. Point both DocumentRoot and Directory at the runtime copy. Preview over loopback HTTPS using the test hostname and certificate validation. Verify VERSION, the home page, operator login and all five asset routes.
+
+Replace the test Apache configuration atomically, restart only the test web service and repeat the checks from both the host and an allowed client. A restart can briefly refuse connections. On failure restore the saved configuration, restart the same service and verify the previous VERSION. Stop if the previous application cannot safely read the current schema.
+
+The Stockholm rehearsal used application commit `80972951818adc3531821aabdf389e15d9755f4e` and staging tooling from `50a438c`. The previous VERSION was `synthetic`. Activation, rollback and reactivation passed the HTTP checks. One client connection was refused during restart. This exercised code rollback against the same test database. Before production, verify authenticated sessions, active links, incoming positions and delayed receipts through the switch.
+
+## Production boundary
+
+A DNS reversal cannot reconcile new writes. The last simple abort point is before the target accepts its first write while the source remains authoritative. After that point, stop writes, account for new cases, positions, receipts and SMS side effects, and verify reconciliation before reopening either side. Never replay an SMS merely because a receipt is missing. Require a separate production migration decision.

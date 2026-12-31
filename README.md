@@ -1,133 +1,46 @@
-RescueMe
-========
+# RescueMe
 
-Light-weight and minimalistic system for push-based location requests.
+RescueMe lets an approved operator request a person's location by SMS. The recipient opens a link and can share a position through the browser. The operator follows the case on a map.
 
-Dependencies
-------------
+## Branches and environments
 
-* PHP >= 5.3.3
-* MySQL >= 5.5.0
-* Apache >= 2.2.0
-* [Minify >= 2.1.7](https://minify.googlecode.com/files/minify-2.1.7.zip)
+| Branch | Purpose |
+| --- | --- |
+| `prod` | Legacy production reference. The regression baseline is `b013c1bc57ef54d50b06149fc19e02a6fb8d1930`. |
+| `modernize/php84` | Migration candidate under test. Production approval is pending. |
+| `fix/nexmo-auth` | Separate Vonage SMS authentication change. Mock tests only. |
 
-Download RescueMe
------------------
+The on-demand test environment is in Stockholm. The existing production service is in London. Keep their databases, credentials and infrastructure state separate. Use synthetic data and the local SMS mock in test.
 
-Run this in your terminal to get the latest RescueMe version:
+## Get the candidate
 
-```bash
-curl -sS http://rescueme.io/installer | php
+```sh
+git clone --branch modernize/php84 https://github.com/DISCOOS/rescue-me.git
+cd rescue-me
+git rev-parse HEAD
 ```
 
-or if you don't have curl (windows):
+The old HTTP installer, PHAR distribution and Vagrant instructions are obsolete. This branch uses PHP files directly on the host. It requires no container image.
 
-```bash
-php -r "eval('?>'.file_get_contents('http://rescueme.io/installer'));"
-```    
-This script will check some php.ini settings, warn you if they are set incorrectly, 
-and then download the latest `rescueme.phar` in current directory. 
+## Tested stack
 
-Install with command-line installer
------------------------------------
+- Debian 13, Apache 2.4 with TLS and URL rewriting, PHP 8.4 FPM and CLI, MySQL 8.4.
+- PHP short tags and the extensions used by the lab, including mysqli with mysqlnd, mbstring, gettext, bcmath, SOAP, ctype and tokenizer. The CLI build also uses Phar and iconv.
+- Composer dependencies pinned in [src/composer.lock](src/composer.lock). PHP views remain in use. Twig and Silex have been removed from this candidate.
+- Bundled Minify for CSS and JavaScript. Google Maps requires an authorized website referrer. Check geocoding separately before changing any shared API restrictions.
 
-Run this in your terminal to install RescueMe:
+To install the PHP dependencies in a clean development checkout with Composer available, run
 
-(assumes Apache, MySQL and PHP is installed and configured correctly)
-
-```bash
-php rescueme.phar install --install-dir=/path/to/rescueme
+```sh
+composer install --working-dir=src --no-dev --no-plugins --no-scripts --no-interaction
 ```
 
-Follow the instructions.
+This installs dependencies only. The application also needs a VERSION file, environment-specific configuration, a database with the required routines, a writable session location and a private Minify cache. Never expose a partially configured checkout to the Internet.
 
-Install from source
--------------------
-Developers should [use Vagrant Box for RescueMe](https://github.com/DISCOOS/rescue-me/wiki/Use%20vagrant%20box%20for%20RescueMe) as runtime environment. It will save developers time and remove the need for installing the full stack of runtime dependencies on the developer machine, with all that entails. If you still you want to install everything yourself, you should read [Create Vagrant Box for RescueMe](https://github.com/DISCOOS/rescue-me/wiki/Create-vagrant-box-for-RescueMe) which lists all runtime dependencies.
+## Verification and operations
 
-1. **<a href="https://github.com/DISCOOS/rescue-me/archive/master.zip">Download latest source</a>** and extract it to `/path/to/rescume/`, **or**
-    ```bash
-    git clone https://github.com/DISCOOS/rescue-me.git
-    ```
+- [Lab setup and test commands](tests/lab/README.md)
+- [Test release, activation and rollback](infra/test/README.md)
+- [Schema](src/db/rescueme.sql) and [historical migrations](src/db/migrations/)
 
-2. **Log into RescueMe runtime environment**
-
-    ```bash
-    vagrant up
-    vagrant ssh
-    ```
-3. **Goto src of RescueMe repo**
-
-    ```bash
-    cd /rescueme/src
-    ```
-    
-4. **Download latest Composer version into /path/to/rescueme/src/**
-
-    ```bash
-    curl -sS https://getcomposer.org/installer | php
-    ```
-    
-    or if you don't have curl (you should really use the runtime then, which have curl installed by default):
-    
-    ```bash
-    php -r "eval('?>'.file_get_contents('https://getcomposer.org/installer'));"
-    ```    
-
-5. **Install dependencies and configure RescueMe**
-
-    ```php
-    php composer.phar install
-    ```
-    
-    Follow the instructions.
-
-Developers
-----------
-
-Remember to set correct newline behavior before commiting changes to this repo 
-(see [Git help](https://help.github.com/articles/dealing-with-line-endings)). The repo 
-is configured to store all files with LF line endings (see .gitattributes), and correct 
-behavior is best ensured by setting the correct `--global core.autocrlf` value for your OS. 
-
-**Windows**
-```bash
-git config --global core.autocrlf true
-```
-which tells Git to auto-convert CRLF line endings into LF when you commit, and vice 
-versa when it checks out code onto your filesystem.
-
-**Mac or Linux**
-```bash
-git config --global core.autocrlf input
-```
-which tells Git to convert CRLF to LF on commit but not the other way around.
-
-**Configuration changes**
-
-If `config.tpl.php` or `config.minify.tpl.php` was changed by a commit, remember to perform
-```bash
-php rescueme.php configure
-```
-locally after commit is pulled. This will update local configuration files (ignored by git).
-
-**Database changes**
-
-If you change the database structure, remember to perform
-```bash
-php rescueme.php export
-```
-and commit + push changes made to `src/rescueme.sql`. Developers can update the local 
-database using
-```bash
-php rescueme.php import
-```
-which will import `src/rescueme.sql` analyzing it for changes, adding any new tables or columns. 
-
-
-Troubleshooting
----------------
-
-1. Windows user and command line is fighting you? [Read this](http://php.net/manual/en/install.windows.commandline.php).
-
-
+Keep code, comments and documentation in English. Preserve localized user-facing text and Unicode test fixtures. Never commit credentials, real case data, database dumps, state files or deployment plans. Capture emergency server edits in Git before the next deployment.

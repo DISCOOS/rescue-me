@@ -1,8 +1,23 @@
-# Lokal verifikasjon
-Test har region se-sto (Stockholm). Dagens produksjon er i London.
-Ingen av kommandoene nedenfor skal kjøres på produksjonsserveren.
-Kjør i den eksisterende isolerte Linux-laben med begge Git-grenene tilgjengelige.
-- bash tests/lab/map-https.sh tester kartmarkørene fra HEAD med og uten JSMin.
-- bash tests/lab/run sammenligner prod og HEAD. Krever lokale PHP- og databasebinærer, sertifikater for mock, PSR og vendor fra /workspace samt den festede Nexmo-commiten på fix/nexmo-auth. Returkode 2 med HOLD betyr at duplikatposisjon eller endret kvitteringstid fortsatt må avklares.
-- bash tests/lab/release.sh bruker lokal Ansible og tester bytte av kildekode, ny kjøring, tilbakeføring og stopp ved nødfiks. Kun kildekode. Ingen database, konfigurasjon, avhengigheter eller webserver aktiveres. Tilbakeføring av kode dekker ikke nye databaseskrivinger.
-Før deploy må testserverens egne rettelser sammenlignes med Git, uten å hente hemmeligheter. Bygg vendor fra låsefil og klargjør Minify, språk, SMS-mock og helsesjekk i ny release før aktivering.
+# Synthetic regression lab
+
+Use a disposable Linux workspace. These scripts start private databases and local HTTP services. Never run them against a live installation.
+
+## Prerequisites
+
+The current harness assumes the checkout is at `/workspace/modern`. A fresh clone alone is insufficient. The prepared lab supplies PHP 5.3 and 8.4, Apache, FPM, MySQL 5.5 and 8.4, MariaDB for the recovery drill, a local certificate authority for mock HTTPS, Composer with a populated offline cache, legacy PSR files and Ansible. It also uses Bash, Python 3, Node.js, Git, GnuPG, curl and strace. See [setup](setup), [run](run) and [the local build](../../infra/test/local/build) for exact paths.
+
+Fetch both candidate branches and the production baseline with history. The test runner archives committed files. Uncommitted edits to application files are excluded. The separate SMS tests use commit `647273a5e33d73aebccfb3b8acc0068acb3389cf`.
+
+## Run from the repository root
+
+| Command | What to check |
+| --- | --- |
+| `bash tests/lab/map-https.sh` | Red, yellow and green marker URLs use HTTPS before and after JSMin. |
+| `bash infra/test/local/run` | Synthetic HTTP flows, five asset routes, unchanged data on a second Ansible run and a network trace limited to local services. Record the printed work directory. |
+| `bash tests/lab/release.sh` | Local source switch, repeat activation, rollback and refusal to overwrite a manual change. |
+| `bash tests/lab/stage.sh "$WORK/84/src"` | Set WORK to the successful local run directory first. The script copies the build, stages it twice and modifies the disposable copy to test drift detection. |
+| `bash tests/lab/run` | Compare PHP versions, exercise logical MySQL import, check UTM coordinates, run recovery and mock SMS tests. |
+
+Investigate any nonzero exit. Exit 2 with the final HOLD message records known behavior. Repeating a position can create two rows and a duplicate receipt can change the delivery timestamp. Matching the legacy behavior does not resolve either issue.
+
+The MariaDB recovery drill verifies a synthetic encrypted backup and rejection of damaged input. Production MySQL recovery, real provider TLS and actual SMS delivery require separate validation. Keep live SMS disabled.
