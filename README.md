@@ -4,11 +4,14 @@ RescueMe lets an approved operator request a person's location by SMS. The recip
 
 ## Branches and environments
 
+[Modernization tracker and release decisions](MODERNIZATION.md)
+
 | Branch | Purpose |
 | --- | --- |
 | `prod` | Legacy production reference. The regression baseline is `b013c1bc57ef54d50b06149fc19e02a6fb8d1930`. |
 | `modernize/php84` | Migration candidate under test. Production approval is pending. |
 | `fix/nexmo-auth` | Separate Vonage SMS authentication change. Mock tests only. |
+| `experiment/shared-statistics` | Local statistics prototype. See the tracker for evidence and open tests. |
 
 The on-demand test environment is in Stockholm. The existing production service is in London. Keep their databases, credentials and infrastructure state separate. Use synthetic data and the local SMS mock in test.
 
