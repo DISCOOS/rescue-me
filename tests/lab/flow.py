@@ -95,7 +95,10 @@ assert sql('select count(*) from operations where op_closed is null')=='2'
 print('PASS second operator cannot close first case')
 def pos(i,stamp=1700000000):
  path=f'/r/{links[i]}/{60+i}.25/{5+i}.5/7/4/{stamp}000'
- assert 'Your location is received' in req('pos'+str(i),path)[1]
+ body=req('pos'+str(i),path)[1]
+ assert 'Your location is received' in body
+ if v=='84':
+  assert not re.search(r'(?i)string\(\d+\)|UPDATE\s+`missing`|last_error_code',body), 'Unexpected database output in mobile response'
 with ThreadPoolExecutor(2) as pool:list(pool.map(pos,[0,1]))
 assert sql('select missing_id,lat,lon from positions order by missing_id')=='1\t60.25\t5.5\n2\t61.25\t6.5'
 print('PASS parallel reports and separate positions')

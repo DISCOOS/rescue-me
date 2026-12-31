@@ -397,7 +397,6 @@
                 Logs::write(Logs::DB, LogLevel::ERROR, 'Failed to update ' . count($values) . " values in $table", $context);
             } else {
                 Logs::write(Logs::DB, LogLevel::INFO, 'Updated ' . count($values) . " values in $table");
-                var_dump($query);
             }
             
             return true;
