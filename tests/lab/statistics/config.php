@@ -11,7 +11,7 @@ namespace RescueMe {
     }
 }
 namespace {
-    parse_str($argv[1],$_GET);
+    if (PHP_SAPI === 'cli') parse_str($argv[1],$_GET);
     const DB_HOST='localhost', DB_USERNAME='root', DB_PASSWORD='', DB_NAME='synthetic';
     $db = new mysqli(DB_HOST,DB_USERNAME,DB_PASSWORD,DB_NAME);
     require '/workspace/stats-prototype/src/inc/common.inc.php';

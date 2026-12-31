@@ -56,3 +56,16 @@ connection disconnects only that lab worker. The test checks snapshot visibility
 of a late same-day event, an empty queue and agreement with source records.
 It exercises database disconnection and a manually started replacement worker.
 Automatic process supervision, host failure, HTTP and SMS remain separate tests.
+
+### HTTP comparison
+
+After the CLI fixtures, webcheck.py serves the staged endpoint copies on
+loopback with PHP 8.4 and the lab DB shim. It compares HTTP 200, JSON media
+type and decoded payloads for 48 pairs across stats, trends and ranks,
+ignoring only status.timestamp. Fixed position timestamps keep last_success
+comparable. This checks repository SQL against the prototype, without Apache,
+production routines or a deployed application.
+Keep display_errors off and review both *.http.log files. In the empty
+user scope both variants log a strtotime(null) deprecation in stats.php.
+Displaying it broke the JSON response in the reference run. Decide the
+empty last_success contract separately before changing application behavior.

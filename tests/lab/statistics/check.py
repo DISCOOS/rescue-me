@@ -18,7 +18,7 @@ def setup(v):
  INSERT INTO missing(missing_id,op_id,missing_reported,missing_answered) VALUES
  (1,1,CURDATE()-INTERVAL 5 DAY,NULL),(2,1,CURDATE()-INTERVAL 4 DAY,NOW()),
  (3,2,CURDATE(),NOW()),(4,2,CURDATE()-INTERVAL 90 DAY,NULL),(5,3,CURDATE(),NULL);
- INSERT INTO positions(missing_id) VALUES(3),(3);""")
+ INSERT INTO positions(missing_id,timestamp) VALUES(3,'2025-01-01 01:00:00'),(3,'2025-01-01 01:00:00');""")
 sql84=lambda q:sql('84','USE synthetic; '+q)
 def refresh():
  dates=sql84('SELECT DISTINCT d FROM pending_day ORDER BY d').splitlines()
@@ -60,7 +60,7 @@ def compare():
  print('PASS nine JSON comparisons')
 compare()
 for v in ['55','84']:
- sql(v,"USE synthetic; SET sql_mode=''; INSERT INTO positions(missing_id) VALUES(2);")
+ sql(v,"USE synthetic; SET sql_mode=''; INSERT INTO positions(missing_id,timestamp) VALUES(2,'2025-01-01 02:00:00');")
 assert refresh()==[sql84('SELECT CURDATE()-INTERVAL 4 DAY')]
 assert not refresh()
 print('PASS late position refreshed only the original reporting day')
