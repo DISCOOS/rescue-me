@@ -42,6 +42,10 @@ if ($mode==='drain') {
     while(refresh()) {}
     exit;
 }
+if ($mode==='recovery') {
+    require __DIR__.'/recovery.php';
+    $mode='verify';
+}
 if ($mode==='verify') {
     while(refresh()) {}
     check(scalar('SELECT COUNT(*) FROM positions')==24400,'Position count');

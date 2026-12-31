@@ -45,3 +45,14 @@ Two local runs passed. Insert p95 was 1.24 and 1.33 ms without concurrent
 refresh and 1.65 and 2.78 ms with it. These are database timings only.
 The worker is single-threaded. Test crash recovery, mixed dates, other write
 paths and sustained queue lag before considering integration.
+
+## Interrupted refresh
+
+The last stage runs recovery.py against a fresh synthetic schema on the
+socket-only MySQL 8.4 lab. A test trigger pauses refresh_day after it claims
+events and clears the previous totals inside its transaction. A separate
+connection disconnects only that lab worker. The test checks snapshot visibility,
+200 outstanding reports before restart, another 200 during replay, retention
+of a late same-day event, an empty queue and agreement with source records.
+It exercises database disconnection and a manually started replacement worker.
+Automatic process supervision, host failure, HTTP and SMS remain separate tests.
