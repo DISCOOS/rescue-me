@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+R=$(dirname "$(realpath "$0")")
+cd "$(mktemp -d /workspace/statlab.XXXXXXXX)"
+echo "$PWD"
+ln -s /workspace/cutover/{old,usr} .
+bash "$R/../start" &
+server=$!
+stop(){
+ for v in 55 84; do
+  if [[ -s $v.pid ]]; then
+   pid=$(cat "$v.pid")
+   if ps -p "$pid" -o args= | grep -Fq -- "--datadir=$PWD/data$v "; then kill -TERM "$pid"; fi
+  fi
+ done
+ wait "$server" || true
+}
+trap stop EXIT
+for i in {1..300}; do
+ if [[ -S 55.sock && -S 84.sock ]] && bash "$R/../sql" 84 -e 'select 1' >/dev/null 2>&1; then break; fi
+ sleep .1
+done
+python3 "$R/check.py"
