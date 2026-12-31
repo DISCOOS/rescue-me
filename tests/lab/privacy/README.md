@@ -33,3 +33,17 @@ Actual reference formats may differ.
    cutover. After new writes, reconcile deltas before any failback.
 
 No production write command is provided.
+
+## Position reporting
+
+The candidate records an internal ID and accuracy in both trace and location
+events. The CGI test compares position records before and after both closure
+paths. The historical rehearsal replaces both copies of the old formatted
+position event and clears the context. Four synthetic reports account for
+eight of the seventeen legacy rows changed. No persistent rows are rewritten.
+
+The report URL contains the tracking token and coordinates. Before rollout,
+check access logs, error logs, proxies, forwarding and monitoring with synthetic
+requests. Exclude request targets, query strings and referrers for sensitive
+routes. Check databases and PHP logs separately under simulated insert failure.
+The application log assertions cannot establish coverage of those systems.
