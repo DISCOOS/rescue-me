@@ -46,8 +46,20 @@ if ($mode==='recovery') {
     require __DIR__.'/recovery.php';
     $mode='verify';
 }
+if ($mode==="monitor") {
+    for ($i=0;$i<500;$i++) {
+        echo scalar("SELECT COUNT(*) FROM pending_day")," ",(int)refresh(),"\n";
+        usleep(20000);
+    }
+    exit;
+}
+if ($mode==="audit") {
+    check(!scalar("SELECT COUNT(*) FROM pending_day"),"Worker left a backlog");
+    $mode="verify";
+    $audit=true;
+}
 if ($mode==='verify') {
-    while(refresh()) {}
+    if (empty($audit)) while(refresh()) {}
     check(scalar('SELECT COUNT(*) FROM positions')==24400,'Position count');
     $expected=query('SELECT DATE(m.missing_reported),o.user_id,COUNT(DISTINCT m.missing_id),
         COUNT(DISTINCT p.missing_id) FROM missing m JOIN operations o USING(op_id)
@@ -75,5 +87,5 @@ for ($i=1;$i<=100;$i++) {
     $t=hrtime(true);
     $stmt->execute([$id]);
     echo (hrtime(true)-$t)/1e6,"\n";
-    usleep(3000);
+    usleep(isset($argv[4]) ? 50000 : 3000);
 }

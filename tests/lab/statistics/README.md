@@ -69,3 +69,14 @@ Keep display_errors off and review both *.http.log files. In the empty
 user scope both variants log a strtotime(null) deprecation in stats.php.
 Displaying it broke the JSON response in the reference run. Decide the
 empty last_success contract separately before changing application behavior.
+
+### Restart under writes
+
+restart.py starts four writers (100 inserts each at 50 ms intervals),
+terminates the PHP worker after a refresh and relaunches it after one second.
+Require a nonempty backlog at restart, an empty sample while all writers
+are active, and an empty queue before a read-only aggregate audit.
+Samples count events, including multiple events for the same date.
+Time to first empty sample includes process startup and polling. This short
+lab exercise uses a Python supervisor. Service manager restart policy,
+long-running queue latency and production capacity remain unverified.
