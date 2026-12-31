@@ -123,7 +123,8 @@ if v=='84':
  before=sql('select missing_name,missing_mobile_country,missing_mobile from missing order by missing_id')
  sql("CREATE TRIGGER reject_close BEFORE UPDATE ON operations FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic failure'")
  try:
-  req(links[1],'/a/'+links[1])
+  _,failure=req(links[1],'/a/'+links[1])
+  assert 'Failed to abort' in failure
  finally:
   sql('DROP TRIGGER reject_close')
  assert sql('select count(*) from operations where op_closed is null')=='2'

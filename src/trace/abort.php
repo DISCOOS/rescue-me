@@ -28,9 +28,6 @@ if ($id === false) {
             
             $message = sprintf(FAILED_TO_ABORT_TRACE_S, $id);
             
-            include 'locate.php';
-            
-            exit;
             
         }
     }
