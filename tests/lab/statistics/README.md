@@ -2,7 +2,7 @@
 
 Run `bash tests/lab/statistics/run` in the prepared lab with this worktree
 at /workspace/stats-prototype. Each run creates fresh local socket-only
-databases and keeps its private lab directory. Budget 300 MB per run.
+databases and keeps its private lab directory. Budget at least 450 MB per run.
 
 The runner stages copies of stats.php, trends.php and ranks.php. Both sides
 use PHP 8.4 CLI with a lab connection shim and synthetic fixtures. The
@@ -28,3 +28,20 @@ Limits before rollout:
 - Resolve the existing null last-success timestamp warning on PHP 8.4.
 - Shadow compare on test before switching reads. Keep the old backend for
   rollback. No removal of old statistics objects is part of this experiment.
+
+## Concurrent writes
+
+The original per-date unique queue caused deadlocks during concurrent position
+inserts. The experiment now appends events and groups them by reporting date.
+A single worker claims events for one day and refreshes counts in a READ
+COMMITTED transaction. An indexed existence check avoids counting duplicate
+positions. Monitor queue growth if the worker stops.
+
+After the endpoint checks, run invokes load.py. Each arm uses a separate
+synthetic schema with 12,000 cases, 24,000 positions and four writers adding
+100 distinct reports each. One arm runs a worker concurrently. Both arms drain
+the queue before comparing 3,000 operator-day groups against source data.
+Two local runs passed. Insert p95 was 1.24 and 1.33 ms without concurrent
+refresh and 1.65 and 2.78 ms with it. These are database timings only.
+The worker is single-threaded. Test crash recovery, mixed dates, other write
+paths and sustained queue lag before considering integration.

@@ -21,7 +21,7 @@ def setup(v):
  INSERT INTO positions(missing_id) VALUES(3),(3);""")
 sql84=lambda q:sql('84','USE synthetic; '+q)
 def refresh():
- dates=sql84('SELECT d FROM pending_day ORDER BY d').splitlines()
+ dates=sql84('SELECT DISTINCT d FROM pending_day ORDER BY d').splitlines()
  for day in dates:sql84(f"CALL refresh_day('{day}')")
  return dates
 for v in ['55','84']:setup(v)

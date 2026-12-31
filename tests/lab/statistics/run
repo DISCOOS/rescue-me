@@ -22,3 +22,4 @@ for i in {1..300}; do
  sleep .1
 done
 python3 "$R/check.py"
+python3 "$R/load.py"
