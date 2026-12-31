@@ -35,8 +35,13 @@ if sys.argv[1:] == ["--test-https"]:
                 for flag in ("secure", "httponly"):
                     check(path + " " + flag, flag in attrs)
                 check(path + " SameSite", bool(attrs & {"samesite=lax", "samesite=strict"}))
-            for name in ("Strict-Transport-Security", "Referrer-Policy", "X-Content-Type-Options"):
-                check(path + " " + name + " present", bool(response.getheader(name)))
+            expected = {
+                "Strict-Transport-Security": "max-age=300",
+                "Referrer-Policy": "strict-origin-when-cross-origin",
+                "X-Content-Type-Options": "nosniff",
+            }
+            for name, value in expected.items():
+                check(path + " " + name, response.headers.get_all(name) == [value])
         finally:
             conn.close()
 elif sys.argv[1:]:
