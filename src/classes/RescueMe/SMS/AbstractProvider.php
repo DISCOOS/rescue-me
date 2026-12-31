@@ -188,18 +188,13 @@
                 $id = trim($id);
             }
                 
-            $context = prepare_values(
-                array('from','to', 'message'), 
-                array($from, $code.$to, $message)
-            );
-            
-            if(!$id) {
-                $context['error'] = $this->error();
-                Logs::write(Logs::SMS, LogLevel::ERROR, "Failed to send message to $code$to", $context);
+            // Keep phone numbers, message bodies and tracking links out of persistent logs.
+            if (!$id) {
+                Logs::write(Logs::SMS, LogLevel::ERROR, 'SMS delivery request failed');
             } else {
-                Logs::write(Logs::SMS, LogLevel::INFO, "SMS sent to $code$to. Reference is $id.", $context);
+                Logs::write(Logs::SMS, LogLevel::INFO, 'SMS delivery request accepted');
             }
-            
+
             return $id;
             
         }// send

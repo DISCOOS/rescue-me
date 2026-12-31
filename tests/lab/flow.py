@@ -35,6 +35,7 @@ def req(who,path,post=None):
   else:q={}
   q['view']='/'.join(parts[1:])
  elif parts[0]=='sms':f='sms/handle.php';q=dict(request='callback',user=parts[2])
+ elif parts[0]=='a':f='trace/abort.php';q={'id':parts[1]}
  elif parts[0]=='l':f='trace/locate.php';q={'id':parts[1]}
  else:f='trace/report.php';q=dict(zip('id lat lon acc alt timestamp'.split(),parts[1:]))
  body=url.urlencode(post or {})
@@ -129,3 +130,9 @@ assert len(msgs())==5
 assert {str(x[0]) for x in msgs()[3:]}=={'10000002','10000003'}
 print('PASS exactly one approval and one operator notice per case')
 Path(v+'.json').write_text(json.dumps(dict(links=links,repeated=repeated,changed=changed,notifications=sorted(msgs()[3:]))))
+
+req(links[1],'/a/'+links[1])
+assert sql('select count(*) from operations where op_closed is null')=='0'
+assert len(msgs())==5
+print('OBS mobile abort retains name and phone',sql("select count(*) from missing where missing_id=2 and missing_mobile='11000003' and missing_name<>''"))
+print('OBS log categories with fixture numbers',sql("SELECT name,count(*) FROM logs WHERE CONCAT_WS(' ',message,context) REGEXP '1100000[23]|1000000[23]' GROUP BY name"))

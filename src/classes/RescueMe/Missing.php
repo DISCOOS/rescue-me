@@ -243,7 +243,6 @@
                     array(
                         'file' => __FILE__,
                         'method' => 'add',
-                        'params' => func_get_args(),
                         'line' => $line,
                     )
                 );
@@ -285,8 +284,7 @@
             Logs::write(
                 Logs::TRACE, 
                 LogLevel::INFO, 
-                'Missing ' . $id . ' created.', 
-                $values
+                'Missing ' . $id . ' created.'
             );
             
             return $missing->sendSMS() ? $missing : false;
@@ -337,7 +335,6 @@
                     array(
                         'file' => __FILE__,
                         'method' => 'update',
-                        'params' => func_get_args(),
                         'line' => $line,
                     )
                 );
@@ -352,8 +349,7 @@
                 Logs::write(
                     Logs::TRACE, 
                     LogLevel::INFO, 
-                    'Missing ' . $this->id . ' updated.',
-                    $values
+                    'Missing ' . $this->id . ' updated.'
                 );
             }
             else {
@@ -383,7 +379,6 @@
                     array(
                         'file' => __FILE__,
                         'method' => 'update',
-                        'params' => func_get_args(),
                         'line' => $line,
                     )
                 );
@@ -545,16 +540,10 @@
                         T_locale(DOMAIN_SMS, $this->locale, 'ALERT_SMS_2'), 
                         true) === FALSE) {
                         
-                        $context = array(
-                            'country' => $this->mobile_country, 
-                            'mobile' => $this->mobile
-                        );
-                        
                         Logs::write(
                             Logs::TRACE, 
                             LogLevel::ERROR, 
-                            'Failed to send second SMS to missing ' . $this->id,
-                            $context
+                            'Failed to send second SMS to missing ' . $this->id
                         );
                         
                     } else {
@@ -582,8 +571,7 @@
                     Logs::write(
                         Logs::TRACE, 
                         LogLevel::ERROR, 
-                        'Failed to send SMS with position from missing ' . $this->id,
-                        array($this->alert_mobile_country, $this->alert_mobile)
+                        'Failed to send SMS with position from missing ' . $this->id
                     );
                     
                     
@@ -853,26 +841,17 @@
             
             if($res) {
                 
-                $context = array(
-                    'from' => $from,
-                    'country' => $country,
-                    'to' => $to,
-                );
-                
-                $recipient = $missing ? "missing $this->id" : " to operator of $this->id";
-                
+                $recipient = $missing ? 'missing person' : 'operator';
                 Logs::write(
-                    Logs::TRACE, 
+                    Logs::TRACE,
                     LogLevel::INFO,
-                    "Location request $id sent to $recipient ($to)",
-                    $context
+                    "Location request for missing $this->id sent to $recipient"
                 );
-                
+
             } else {
                 
                 $context = array(
-                    'code' => $sms->errno(),
-                    'error' => $sms->error()
+                    'code' => $sms->errno()
                 );
                 Logs::write(
                     Logs::TRACE, 
