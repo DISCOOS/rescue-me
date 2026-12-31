@@ -12,8 +12,23 @@ reference is `prod` at `b013c1b`. A branch update does not deploy a release.
 | Vonage SMS | Separate `fix/nexmo-auth` at `647273a`. Local HTTPS mocks only. | Prioritize before **31 March 2027**. Verify target TLS and CA trust, delivery receipts, balance and rollback. Obtain approval before live SMS. Keep independent of platform cutover. |
 | Database compatibility | [Schema](src/db/rescueme.sql) and [migrations](src/db/migrations/) reviewed against private metadata. Reconciliation remains open. | Resolve routine and schema differences. Test strict mode, permissions and logical import on MySQL 8.4. Preserve the existing statistics path as a fallback. |
 | Shared statistics | Local experiment `experiment/shared-statistics` at `604fb20`, based on `3f086df`. 27 synthetic JSON comparisons passed against repository SQL using PHP CLI. | Run concurrent writes and realistic load. Check actual HTTP output, late events, queue retries, midnight and empty periods. Compare against deployed semantics before adoption. |
-| Platform and recovery | [Test release procedure](infra/test/README.md). Local restore and failback rehearsed with synthetic data. | Repeat clean installation, daily backup, restore and failback in test. Measure downtime and recovery loss. Verify existing links, delayed writes and no duplicate SMS. |
-| Security and availability | Review pending. Independent status monitoring proposed. | Review dependencies, sessions, roles, link handling, DDoS coverage and alert routing. Confirm reuse rights and preview the status page before DNS changes. |
+| Dependency cleanup | Silex and Twig removed in `00b6387`. Legacy templates and extractor retired in `eb627d7`. | Verify clean builds and manual translation workflows. Review remaining Composer and browser libraries against the candidate. |
+| Map and coordinates | UTM conversion restored in `50c4bf8`, HTTPS markers in `e3c4cfd`. Map display confirmed manually on test. | Verify all four layers, settings, geocoding and marker updates on desktop and mobile. |
+| Live position polling | Poll duration bounded in `d6a576e`. | Check concurrent sessions, timely updates and recovery from timeouts via Apache and PHP-FPM. |
+| Dashboard localization | Locale initialization changed in `37b9b92`. Mixed-language labels observed on test. | Check Norwegian and English labels, rankings and empty states after a clean asset build. |
+| Frontend delivery | JSMin fix in `fe2fc35` and five Minify route checks in `8097295`. | Verify CSS, scripts and cache invalidation after release and rollback. |
+| Test provisioning | OpenTofu and Ansible experiments include local work outside this branch. | Verify repeatable on-demand setup, network isolation, independent state and the separate removal approval process. |
+| Release and rollback | [Test release procedure](infra/test/README.md), emergency edit checks in `d36532e`, HTTPS policy in `c780d1a`. | Rehearse switching and reversing a release with a local emergency edit. Check redirects and certificate renewal. |
+| Backup and disaster recovery | Local restore and failback rehearsed with synthetic data in the [lab](tests/lab/README.md). | Verify daily backups, restore and failback in test. Measure recovery time and data loss. Check existing links, delayed writes and duplicate SMS. |
+| Application security | Preliminary review kept private. | Verify roles, sessions, tracking links and release dependencies. Triage alerts against the deployed revisions. |
+| Network protection | Firewall work and operational monitoring are separate from application changes. | Confirm DDoS coverage, origin exposure, firewall behavior and monitoring continuity before cutover. |
+| Independent status page | Local draft for `status.rescueme.io`. Streamdog behavior is the reference. | Confirm code reuse and hosting, preview independently and simulate operator alerts and recovery before DNS changes. |
+
+## Branch coverage
+
+The GitHub inventory also includes `dev`, `master` and `silex`. Their presence
+alone does not establish active work. Track new tasks here even before they
+have a branch. Distinguish proposed work from verified commits.
 
 ## Release decisions
 
