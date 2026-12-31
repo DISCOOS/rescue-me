@@ -119,11 +119,16 @@ assert receipt(0)!='NULL'
 print('PASS delayed receipts for distinct cases')
 changed=receipt(1)!=first
 print("OBS duplicate receipt changes delivery time",changed)
-h,b=req(2,'/admin/operation/close/1',close)
-assert sql('select group_concat(op_closed is null order by op_id) from operations')=='0,1',h
-assert sql('select count(*) from missing where missing_id=1 and missing_mobile=""')=='1'
-openlink(links[1])
-print('PASS close own case, mobile cleared, second link still active')
+if v=='84':
+ before=sql('select missing_name,missing_mobile_country,missing_mobile from missing order by missing_id')
+ sql("CREATE TRIGGER reject_close BEFORE UPDATE ON operations FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic failure'")
+ try:
+  req(links[1],'/a/'+links[1])
+ finally:
+  sql('DROP TRIGGER reject_close')
+ assert sql('select count(*) from operations where op_closed is null')=='2'
+ assert before==sql('select missing_name,missing_mobile_country,missing_mobile from missing order by missing_id')
+ print('PASS failed close rolls back contact clearing')
 assert sum('/l/' in m[1] for m in msgs())==2
 print('PASS exactly two tracking SMS. Total mock messages',len(msgs()))
 assert len(msgs())==5
@@ -133,7 +138,14 @@ Path(v+'.json').write_text(json.dumps(dict(links=links,repeated=repeated,changed
 
 assert sql("select missing_mobile from missing where missing_id=2")=='11000003'
 _,body=req(links[1],'/a/'+links[1])
-assert sql('select count(*) from operations where op_closed is null')=='0'
+assert sql('select group_concat(op_closed is null order by op_id) from operations')=='1,0'
+assert sql('select missing_mobile from missing where missing_id=1')=='11000002'
+openlink(links[0])
+print('PASS mobile abort leaves other case active')
+h,b=req(2,'/admin/operation/close/1',close)
+assert sql('select count(*) from operations where op_closed is null')=='0',h
+assert sql('select count(*) from missing where missing_id=1 and missing_mobile=""')=='1'
+print('PASS operator close clears mobile')
 if v=='84':
  assert 'Øvelse3' not in body and '11000003' not in body
  assert sql("select count(*) from missing where missing_id=2 and missing_mobile='' and missing_name='' and missing_mobile_country=''")=='1'
