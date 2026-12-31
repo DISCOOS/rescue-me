@@ -48,7 +48,7 @@ START TRANSACTION;
 update = """
 UPDATE projected p JOIN plan c ON p.log_id=c.log_id
 SET p.message=c.category,p.context=NULL
-WHERE c.category IN ('SMS accepted','SMS failed','SMS delivered','Location request sent','Trace saved','Trace notification failed');
+WHERE c.category IN ('Position reported','SMS accepted','SMS failed','SMS delivered','Location request sent','Trace saved','Trace notification failed');
 SELECT ROW_COUNT();
 """
 verify = """
@@ -70,10 +70,10 @@ source = "CREATE TEMPORARY TABLE fixture_logs LIKE logs; INSERT INTO fixture_log
 check = """
 SELECT COUNT(*) FROM projected WHERE CONCAT_WS(' ',message,context) REGEXP '1100000[23]|1000000[23]|/l/(NLN|NLa)';
 SELECT COUNT(*) FROM projected p JOIN fixture_logs f USING(log_id)
- WHERE p.name='location' AND p.message=f.message AND p.context<=>f.context;
+ WHERE p.name IN ('location','trace') AND p.context IS NULL AND p.message='Position reported';
 ROLLBACK;
 """
-expected = '9' if version == '55' else '0'
-if sql(source+project+update+check).splitlines() != [expected, '0', '4']:
+expected = '17' if version == '55' else '0'
+if sql(source+project+update+check).splitlines() != [expected, '0', '8' if version == '55' else '0']:
     raise SystemExit('Unexpected CGI redaction or location counts')
 print('PASS synthetic CGI projection, changed rows', expected)

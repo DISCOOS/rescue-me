@@ -108,6 +108,9 @@ pos(0,1699999940)
 repeated=sql("select count(*) from positions where missing_id=1 and unix_timestamp(timestamp_device)=1700000000")
 assert sql("select count(*) from positions where missing_id=1 and unix_timestamp(timestamp_device)=1699999940")=="1"
 print("OBS rows after same report twice", repeated,"delayed report stored once")
+position_query = 'SELECT missing_id,lat,lon,acc,alt,unix_timestamp(timestamp_device) FROM positions ORDER BY missing_id,timestamp_device'
+position_snapshot = sql(position_query)
+assert sql('SELECT count(*) FROM positions WHERE acc=7 AND alt=4 AND unix_timestamp(timestamp_device) IN (1700000000,1699999940)')=='4'
 def receipt(i):
  to=str(11000002+i)
  req('cb','/sms/callback/'+str(i+2),dict(messageId='mock-'+to,msisdn='47'+to,status='delivered'))
@@ -164,3 +167,13 @@ if v=='84':
  assert sql("SELECT COUNT(*) FROM logs WHERE name='sms' AND message LIKE 'SMS delivered for missing %'")=='3'
  assert sql("SELECT COUNT(*) FROM logs WHERE CONCAT_WS(' ',message,context) REGEXP '1100000[23]|1000000[23]|/l/(NLN|NLa)'")=='0'
  print('PASS fixture numbers and tracking URLs absent from log messages and context')
+
+assert sql(position_query)==position_snapshot
+if v=='84':
+ for category in ('trace','location'):
+  assert sql(f"""SELECT count(*) FROM logs WHERE name='{category}'
+    AND message REGEXP '^Missing [12] reported a position with 7 m accuracy[.]$'
+    AND COALESCE(context,'')=''""")=='4'
+ assert sql("SELECT count(*) FROM logs WHERE CONCAT_WS(' ',message,context) REGEXP '6[01][.]25|[56][.]5([^0-9]|$)'")=='0'
+ print('PASS position events omit coordinates and retain accuracy in both logs')
+print('PASS position data preserved after abort and operator close')

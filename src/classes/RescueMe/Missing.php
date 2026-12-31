@@ -607,33 +607,12 @@
                 $p = new Position($posID);
                 $this->positions[] = $p;
                 
-                $user_id = User::currentId();
-                if(isset($user_id) === false) {
-                    $user_id = $this->user_id;
-                }
-                $params = Properties::getAll($user_id);
-                $message = 'Missing ' . $this->id . ' reported position ' . format_pos($p, $params);
-                
-                Logs::write(
-                    Logs::TRACE, 
-                    LogLevel::INFO, 
-                    $message
-                );
-                
-                unset($values['user_agent']);
-                
-                Logs::write(
-                    Logs::LOCATION, 
-                    LogLevel::INFO, 
-                    $message,
-                    $values
-                );
-                
-                
+                // Keep precise coordinates and device details in positions only.
+                $message = sprintf('Missing %d reported a position with %d m accuracy.', $this->id, $acc);
+                Logs::write(Logs::TRACE, LogLevel::INFO, $message);
+                Logs::write(Logs::LOCATION, LogLevel::INFO, $message);
             } else {
-                
-                Missing::error('Failed to insert position for missing ' . $this->id, $values);
-                
+                Logs::write(Logs::TRACE, LogLevel::ERROR, 'Failed to insert position for missing ' . $this->id);
             }
 
             $this->resetLastError();

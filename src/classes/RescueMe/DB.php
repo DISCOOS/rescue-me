@@ -132,7 +132,7 @@
          * 
          * @throws \Exception If not connected.
          */
-        public static function query($sql)
+        public static function query($sql, $logFailure = true)
         {
             if(DB::instance()->mysqli->connect_error)
             {
@@ -159,7 +159,7 @@
 
             if($result && strpos($sql, "INSERT") !== false) {
                 return DB::instance()->mysqli->insert_id;
-            } else if(!$result) {
+            } else if(!$result && $logFailure) {
                 $context['query'] = $sql;
                 $context['error'] = DB::error();
                 Logs::write(Logs::DB, LogLevel::ERROR, "Failed to execute query [$sql]", $context);
@@ -315,7 +315,11 @@
             
             $query = "INSERT INTO `$table` ($fields) VALUES (". implode(",", $inserts) . ")";
             
-            $res = DB::query($query);
+            // The caller logs a generic failure for positions without the SQL payload.
+            $res = DB::query($query, $table !== 'positions');
+            if ($table === 'positions' && $res === false) {
+                return false;
+            }
             
             if($table !== 'logs')
             {

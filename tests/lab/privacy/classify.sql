@@ -8,6 +8,7 @@ SELECT log_id,
        AND COALESCE(context,'') <> '' THEN 'Trace saved'
   WHEN name='trace' AND message LIKE 'Failed to send %SMS%' AND COALESCE(context,'') <> ''
        THEN 'Trace notification failed'
+  WHEN name IN ('trace','location') AND message REGEXP '^Missing [0-9]+ reported position ' THEN 'Position reported'
   WHEN name='location' THEN 'Location review'
   WHEN CONCAT_WS(' ',message,context) REGEXP '[0-9]([ ()+.-]*[0-9]){7}|/l/|missing_mobile|alert_mobile'
        THEN 'Review'
