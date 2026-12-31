@@ -21,3 +21,11 @@ Fetch both candidate branches and the production baseline with history. The test
 Investigate any nonzero exit. Exit 2 with the final HOLD message records known behavior. Repeating a position can create two rows and a duplicate receipt can change the delivery timestamp. Matching the legacy behavior does not resolve either issue.
 
 The MariaDB recovery drill verifies a synthetic encrypted backup and rejection of damaged input. Production MySQL recovery, real provider TLS and actual SMS delivery require separate validation. Keep live SMS disabled.
+
+## Browser and dependency release checks
+
+Run `python3 tests/lab/release-policy.py` from a clean candidate checkout. Add `--test-https` only from the authorized test network. The optional check requests the homepage and login page with fresh sessions, validates TLS and never prints cookies. Exit 2 means a release criterion needs review. An unavailable endpoint or interpreter error is a failed test.
+
+The source check covers a reviewed Composer runtime allowlist and legacy jQuery file banners. Run `composer audit --locked --no-dev --no-plugins` in src as a separate step. Reconcile default-branch Dependabot alerts with the exact release manifest and installed packages. Inventory bundled scripts separately. Header presence alone does not verify policy values.
+
+Before rollout, verify session continuity after login, approval, navigation from SMS links and logout. Test referrer policy with restricted map keys. Review certificate renewal before enforcing HSTS and avoid applying it to unrelated subdomains. Validate content types for the five Minify routes. Run the browser workflow with the supported jQuery version and compatible UI, validation and Bootstrap plugins.
