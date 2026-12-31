@@ -26,6 +26,7 @@ for i in {1..300};do
  if [[ -S 55.sock && -S 84.sock ]] && bash sql 84 -e 'select 1' >/dev/null 2>&1;then break;fi
  sleep .1
 done
+python3 "$R/migration/reconcile.py"
 for v in 55 84;do
  echo "=== $v ==="
  python3 "$R/flow.py" "$v"

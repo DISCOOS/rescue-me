@@ -29,3 +29,14 @@ Run `python3 tests/lab/release-policy.py` from a clean candidate checkout. Add `
 The source check covers a reviewed Composer runtime allowlist and legacy jQuery file banners. Run `composer audit --locked --no-dev --no-plugins` in src as a separate step. Reconcile default-branch Dependabot alerts with the exact release manifest and installed packages. Inventory bundled scripts separately. Header presence alone does not verify policy values.
 
 Before rollout, verify session continuity after login, approval, navigation from SMS links and logout. Test referrer policy with restricted map keys. Review certificate renewal before enforcing HSTS and avoid applying it to unrelated subdomains. Validate content types for the five Minify routes. Run the browser workflow with the supported jQuery version and compatible UI, validation and Bootstrap plugins.
+
+### Schema reconciliation
+
+The runner executes migration/reconcile.py against disposable socket databases.
+It compares repository column order, types, nullability, defaults and collations
+plus index membership, order, prefix length, uniqueness and type. Integer display
+widths, utf8mb3 collation aliases and CURRENT_TIMESTAMP parentheses are normalized.
+Only the five synthetic INSERT statements from the legacy dump are replayed,
+so dump session settings cannot turn off target strict mode. A delayed receipt
+is applied directly via SQL. This check excludes deployed schema drift, routines,
+application grants, HTTP delivery and real SMS.
