@@ -29,6 +29,7 @@ done
 for v in 55 84;do
  echo "=== $v ==="
  python3 "$R/flow.py" "$v"
+ python3 "$R/privacy/check.py" "$v" --rehearse
 done
 cmp 55.json 84.json
 echo 'PASS same links, repeated-event behaviour and operator SMS payloads'
