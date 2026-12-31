@@ -20,9 +20,9 @@ if ($id === false) {
         
         $op_name = sprintf(CLOSED_BY_S1_AT_S2, $m->id, date('Y-m-d'));
         
-        if(Operation::close($m->op_id, array('op_name' => $op_name))) {
+        if(Operation::abortTrace($m, $op_name)) {
             
-            $message = sprintf(TRACE_S_IS_ABORTED, $m->name);
+            $message = sprintf(TRACE_S_IS_ABORTED, $m->id);
             
         } else {
             

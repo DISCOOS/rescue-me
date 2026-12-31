@@ -100,6 +100,37 @@
 
 
 
+        /** Close and clear contact fields together. A repeated abort must preserve closure metadata. */
+        public static function abortTrace($missing, $name) {
+            $id = (int) $missing->op_id;
+            $mid = (int) $missing->id;
+            if (!DB::query('START TRANSACTION')) {
+                return false;
+            }
+            try {
+                $result = DB::query("SELECT o.op_closed FROM operations o JOIN missing m ON m.op_id=o.op_id
+                    WHERE o.op_id=$id AND m.missing_id=$mid FOR UPDATE");
+                if (!$result || !($row = $result->fetch_assoc())) {
+                    DB::query('ROLLBACK');
+                    return false;
+                }
+                if ($row['op_closed'] === null) {
+                    // Closing an operation ends every trace belonging to it.
+                    if (!DB::query("UPDATE missing SET missing_name='', missing_mobile_country='',
+                            missing_mobile='' WHERE op_id=$id")
+                        || !self::close($id, array('op_name' => $name))) {
+                        DB::query('ROLLBACK');
+                        return false;
+                    }
+                }
+                return DB::query('COMMIT');
+            } catch (\Exception $error) {
+                DB::query('ROLLBACK');
+                return false;
+            }
+        }
+
+
         /**
          * Close given operation
          * 

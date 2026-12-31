@@ -131,10 +131,20 @@ assert {str(x[0]) for x in msgs()[3:]}=={'10000002','10000003'}
 print('PASS exactly one approval and one operator notice per case')
 Path(v+'.json').write_text(json.dumps(dict(links=links,repeated=repeated,changed=changed,notifications=sorted(msgs()[3:]))))
 
-req(links[1],'/a/'+links[1])
+assert sql("select missing_mobile from missing where missing_id=2")=='11000003'
+_,body=req(links[1],'/a/'+links[1])
 assert sql('select count(*) from operations where op_closed is null')=='0'
+if v=='84':
+ assert 'Øvelse3' not in body and '11000003' not in body
+ assert sql("select count(*) from missing where missing_id=2 and missing_mobile='' and missing_name='' and missing_mobile_country=''")=='1'
+ snapshot=sql('select op_closed,op_name from operations order by op_id')
+ req(links[1],'/a/'+links[1])
+ req(links[0],'/a/'+links[0])
+ assert snapshot==sql('select op_closed,op_name from operations order by op_id')
+ print('PASS mobile abort clears contact fields and preserves prior closures')
+else:
+ assert sql("select missing_mobile from missing where missing_id=2")=='11000003'
 assert len(msgs())==5
-print('OBS mobile abort retains name and phone',sql("select count(*) from missing where missing_id=2 and missing_mobile='11000003' and missing_name<>''"))
 print('OBS log categories with fixture numbers',sql("SELECT name,count(*) FROM logs WHERE CONCAT_WS(' ',message,context) REGEXP '1100000[23]|1000000[23]' GROUP BY name"))
 if v=='84':
  assert sql("SELECT COUNT(*) FROM logs WHERE name='trace' AND message LIKE 'Location request %'")=='4'
