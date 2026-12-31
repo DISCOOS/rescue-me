@@ -40,3 +40,12 @@ Only the five synthetic INSERT statements from the legacy dump are replayed,
 so dump session settings cannot turn off target strict mode. A delayed receipt
 is applied directly via SQL. This check excludes deployed schema drift, routines,
 application grants, HTTP delivery and real SMS.
+
+### Case creation under strict SQL mode
+
+The CGI flow models mandatory string fields with implicit legacy values on
+5.5 and explicit empty defaults on 8.4. A temporary table verifies error 1364
+without the SMS defaults. Test both empty and supplied case references and
+require the mock provider reference and empty error after sending.
+The SQL fixture is for empty lab tables only. Before adoption, review other
+writers, explicit NULL values, column attributes and the restore path.

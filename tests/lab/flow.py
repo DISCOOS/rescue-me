@@ -12,6 +12,15 @@ assert sql('select @@datadir',False)==str(Path.cwd()/('data'+v))+'/'
 print(sql('select version()',False))
 sql("CREATE DATABASE rescueme DEFAULT CHARACTER SET utf8; CREATE USER synthetic@localhost; GRANT ALL ON rescueme.* TO synthetic@localhost",False)
 sql((app/'db/rescueme.sql').read_text())
+defaults = (R/'migration/strict-defaults.sql').read_text()
+if v == '55':
+ assert sql('SELECT @@sql_mode') == ''
+ sql(defaults.replace(" DEFAULT ''", ""))
+else:
+ assert 'STRICT_TRANS_TABLES' in sql('SELECT @@sql_mode')
+ sql(defaults)
+ from migration.probe import check
+ check(["bash",R/"sql",v,"rescueme"])
 root=Path('/workspace')
 if v=='55':
  lib='/workspace/legacy/root'
@@ -76,10 +85,12 @@ login(2)
 assert len((app/'outbox').read_text().splitlines())==1
 print('PASS manual approval')
 for i in (2,3):
- h,b=req(i,'/admin/missing/new',dict(m_type='exercise',m_name='Øvelse'+str(i),mb_mobile_country='NO',mb_mobile='1000000'+str(i),op_ref='S'+str(i),m_mobile_country='NO',m_mobile='1100000'+str(i),m_locale='en_US',sms_text='Test %LINK%'))
+ h,b=req(i,'/admin/missing/new',dict(m_type='exercise',m_name='Øvelse'+str(i),mb_mobile_country='NO',mb_mobile='1000000'+str(i),op_ref='' if i==2 else 'S'+str(i),m_mobile_country='NO',m_mobile='1100000'+str(i),m_locale='en_US',sms_text='Test %LINK%'))
  assert 'missing/'+str(i-1) in h,h
 assert sql('SELECT COUNT(*) FROM operations WHERE op_comments=\'\'')=='2'
-print('PASS two open cases')
+assert sql("SELECT COUNT(*) FROM operations WHERE (op_id=1 AND op_ref='') OR (op_id=2 AND op_ref='S3')")=='2'
+assert sql("SELECT COUNT(*) FROM missing WHERE sms_error='' AND sms_provider<>'' AND sms_provider_ref=CONCAT('mock-',missing_mobile)")=='2'
+print('PASS two open cases with empty and supplied references, mock provider and no SMS error')
 from concurrent.futures import ThreadPoolExecutor
 def msgs():return [json.loads(x) for x in (app/'outbox').read_text().splitlines()]
 assert len(msgs())==3
