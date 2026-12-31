@@ -33,3 +33,13 @@ Application revision `8097295` was exercised through the test HTTPS routes after
 - Scope was HTTP and database state. This did not exercise a physical handset, browser geolocation, real SMS or continuity of an authenticated session across a release switch.
 
 Keep duplicate handling open for a product decision. An HTTP success alone cannot establish that a state transition occurred.
+
+## Test HTTPS policy
+
+Apply [session-pool.conf](session-pool.conf) once inside the dedicated test FPM pool and [https-headers.conf](https-headers.conf) once in the HTTPS server configuration. Keep both outside the document root. Preserve the directives when changing release paths. Older Apache snapshots may predate these controls.
+
+Back up both active configurations and validate the candidate files with the service account, the same PHP ini, php-fpm8.4 -t and apache2 -t. Schedule a brief test interruption for restarting both services. Restore both saved files and restart if health checks fail. A browser can retain the HSTS policy for up to five minutes after rollback.
+
+Use host-only HSTS for 300 seconds during testing. Verify automated certificate renewal before extending it. Keep SameSite=Lax for top-level navigation from SMS and limit cross-origin referrers to the origin for map compatibility. Existing session cookies need reissuance before the new attributes apply.
+
+Run the [release checks](../../tests/lab/README.md) and verify fresh login, protected pages, logout, existing tracking links and all five asset MIME types. Verify map rendering in a browser before promotion.
