@@ -21,3 +21,15 @@ The Stockholm rehearsal used application commit `80972951818adc3531821aabdf389e1
 ## Production boundary
 
 A DNS reversal cannot reconcile new writes. The last simple abort point is before the target accepts its first write while the source remains authoritative. After that point, stop writes, account for new cases, positions, receipts and SMS side effects, and verify reconciliation before reopening either side. Never replay an SMS merely because a receipt is missing. Require a separate production migration decision.
+
+## Active release regression record
+
+Application revision `8097295` was exercised through the test HTTPS routes after the rollback rehearsal. A separate read-only database check confirmed the resulting state.
+
+- An anonymous request to create a case redirected. Two synthetic operators could sign in. Settings and the existing case returned HTML.
+- A synthetic exercise produced one mock tracking message. A different operator attempted to close it and the exercise remained open.
+- The recipient link opened. Three reports were acknowledged. The repeated device timestamp produced two rows and a report 60 seconds older produced one row. The delayed delivery callback populated the receipt field.
+- The owner closed the exercise and the mobile field was cleared. The earlier exercise remained open and its link still worked. The mock outbox grew by two entries in total, including exactly one tracking link.
+- Scope was HTTP and database state. This did not exercise a physical handset, browser geolocation, real SMS or continuity of an authenticated session across a release switch.
+
+Keep duplicate handling open for a product decision. An HTTP success alone cannot establish that a state transition occurred.
