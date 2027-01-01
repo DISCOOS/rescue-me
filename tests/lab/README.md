@@ -74,3 +74,20 @@ global ranks for all three filters and a zero-total group with an empty
 identifier. Preserve this observation pending review. This checks 18 more
 HTTP pairs with sequential requests, without testing authenticated access
 or simultaneous writes.
+
+### MySQL 8.4 dashboard recovery
+
+The dashboard check also starts a second socket-only MySQL 8.4 instance.
+It uses mariadb-dump as a client against MySQL, takes a single-transaction
+data-only dump of the ten repository tables under a synthetic write freeze,
+loads a new schema and compares the ordered exports byte for byte before
+rebuilding routines, grants and derived statistics. It compares nine HTTP
+responses ignoring generation time, then applies one delayed position to the
+copy and verifies that only the restored dashboard changes. The local timer
+starts after export and stops after the initial HTTP comparisons.
+
+The private dashboard-dr directory retains unencrypted synthetic data for
+inspection. Never supply real data. This small experiment excludes live schema
+extensions, historical sequence gaps, off-host storage, encryption, binlog
+replay, automatic scheduling and the recovery of real user sessions. The
+source server remains online for comparison. The duration is not an RTO.

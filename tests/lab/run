@@ -38,7 +38,7 @@ echo 'PASS same links, repeated-event behaviour and operator SMS payloads'
 /workspace/legacy/php "$R/geo/utm.php" "$W/55/src/classes/gPoint.class.php"
 /workspace/runtime/php "$R/geo/utm.php" "$W/84/src/classes/gPoint.class.php"
 echo '=== Apache migration ==='
-cp "$R/migration/"* .
+cp "$R/migration/"{check.py,http,http.conf,prepare,seed.sql,send.php} .
 sed -i "s|LAB|$W|g" http.conf
 cp -r 84/src app
 sed -i "s|APP_PATH.'outbox'|'$W/outbox'|;s/return 'mock-'.\$to;/return \$to==='00000000'?'DR-42':'OP-42';/" app/classes/RescueMe/SMS/Drill.php

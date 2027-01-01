@@ -159,6 +159,8 @@ if __name__ == '__main__':
                     if values != expected:
                         raise RuntimeError((path,values,expected))
             print('PASS two operators, nine HTTP pairs, leader',7+located)
+        from restore import restore
+        restore(db, directory, ports[1], sql, server, get, install, entries)
         if install(db):
             raise RuntimeError('Unexpected reinstall')
         print('PASS unchanged dashboard inventory')
