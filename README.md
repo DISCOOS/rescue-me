@@ -23,7 +23,7 @@ cd rescue-me
 git rev-parse HEAD
 ```
 
-The old HTTP installer, PHAR distribution and Vagrant instructions are obsolete. This branch uses PHP files directly on the host. It requires no container image.
+The HTTP installer and RescueMe PHAR distribution have been retired. Keep both downloads outside the web root. The old Vagrant instructions are obsolete. This branch uses PHP files directly on the host. It requires no container image.
 
 ## Tested stack
 

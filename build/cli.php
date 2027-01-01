@@ -1,7 +1,7 @@
 <?php
 
 /**
- * RescueMe Package command line interface
+ * RescueMe command line interface
  *
  * @copyright Copyright 2013 {@link http://www.discoos.org DISCO OS Foundation}
  *
@@ -328,55 +328,6 @@ function execute($actions)
                    done(BASELINE, BUILD_ERROR);
                 } else {
                     done(BASELINE);
-                }
-
-                break;
-
-            case PACKAGE:
-
-                // Skip?
-                if(in_phar()) print_help();
-
-                begin(PACKAGE);
-
-                // Verify options
-                $msg = (isset($opts[PARAM_VERSION]) ? null : "VERSION is missing");
-
-                // Print help now?
-                if(!empty($msg)) print_help(PACKAGE, $msg);
-
-                // Get default paths
-                $src = get_safe_dir($opts, SRC_DIR, "src");
-                $build = get_safe_dir($opts, BUILD_DIR, "build");
-                $dist = get_safe_dir($opts, DIST_DIR, "dist", false);
-
-//                // Export database structure?
-//                if(stristr(isset_get($opts, EXPORT, 'false'), 'true') !== false)
-//                {
-//                    execute(array(EXPORT => array(SRC_DIR => $src, DB_DIR => $src.DIRECTORY_SEPARATOR."db")));
-//                }
-
-                // Baseline database?
-                if(stristr(isset_get($opts, BASELINE, 'true'), 'true') !== false)
-                {
-                    execute(array(BASELINE => array(
-                            SRC_DIR => $src,
-                            DB_DIR => $src.DIRECTORY_SEPARATOR."db",
-                            PARAM_VERSION => $opts[PARAM_VERSION]
-                        ))
-                    );
-                }
-
-                require('classes/RescueMe/Package.php');
-
-                // Create package command
-                $package = new RescueMe\Package($opts[PARAM_VERSION], $build, $src, $dist);
-
-                // Package unsuccessful?
-                if($package->execute() !== true) {
-                   done(PACKAGE, BUILD_ERROR);
-                } else {
-                    done(PACKAGE);
                 }
 
                 break;
@@ -841,23 +792,6 @@ function print_help($action = HELP, $msg = null, $status = BUILD_ERROR)
             echo "        --extract-dir Extraction directory [default: ".  getcwd() ."]" . PHP_EOL;
             echo "        -h            Display this help" . PHP_EOL;
             break;
-        case PACKAGE:
-
-            // Skip?
-            if(in_phar()) print_help();
-
-            info("RescueMe Package Script" . (isset($msg) ? " - " . $msg : ""));
-            echo 'Usage: rescueme package -v VERSION [OPTIONS]' . PHP_EOL;
-            echo "PARAMETERS:" . PHP_EOL;
-            echo "        -v            Version" . PHP_EOL;
-            echo "OPTIONS:" . PHP_EOL;
-//            echo "        --export      Export RescueMe database [default: false]" . PHP_EOL;
-            echo "        --baseline    Baseline RescueMe database [default: true]" . PHP_EOL;
-            echo "        --src-dir     Source directory [default: src]" . PHP_EOL;
-            echo "        --db-dir      Database directory [default: src/db]" . PHP_EOL;
-            echo "        --dist-dir    Package distribution directory [default: dist]" . PHP_EOL;
-            echo "        -h            Display this help" . PHP_EOL;
-            break;
         case INSTALL:
 
             // Skip?
@@ -917,7 +851,6 @@ function print_help($action = HELP, $msg = null, $status = BUILD_ERROR)
 //                echo "        export        Export RescueMe database (db->sql)" . PHP_EOL;
                 echo "        baseline      Baseline RescueMe database (init.sql->baselines/{version}.sql)" . PHP_EOL;
                 echo "        configure     Configure RescueMe source (dev)" . PHP_EOL;
-                echo "        package       Package RescueMe as executable phar-archive" . PHP_EOL;
             }
             echo "        help          Display help about an action" . PHP_EOL;
 

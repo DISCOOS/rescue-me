@@ -89,13 +89,6 @@
                 }
                 $status[] = array(E_USER_WARNING, $message);
             }
-        } else if ($action === 'package') {
-
-            if((ini_get("phar.readonly") === "1" || strcasecmp(ini_get("phar.readonly"),"On") === 0)) {
-
-                $status[] = array(E_USER_ERROR, "php.ini value 'phar.readonly' must be set to 'Off' in '$ini'");
-            }
-
         }
 
         return empty($status) ? true : $status;

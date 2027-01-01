@@ -15,6 +15,10 @@ def check(label, ok):
     if not ok:
         failures.append(label)
 
+for name in ("rescueme.phar", "installer"):
+    path = root / name
+    check(f"Retired download absent from web root ({name})", not (path.exists() or path.is_symlink()))
+
 check("Reviewed Composer runtime dependency set", packages == {"psr/log": "1.1.4"})
 check("No legacy jQuery 1.x files in release source", not any(
     re.search(rb"jQuery (?:JavaScript Library )?v?1[.]\d+[.]\d+", path.read_bytes()[:500])
