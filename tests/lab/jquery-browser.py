@@ -100,11 +100,37 @@ $_SESSION=['logon'=>isset($_GET['signed'])];
             page.route('**/*',lambda r:r.abort())
             page.route('**/translate.json.php*',lambda r:r.fulfill(json={}))
             page.route('**/positions*',lambda r:r.fulfill(json=[{'acc':7}]))
-            page.set_content(login + '<div id="modal" class="modal"></div>')
+            page.set_content(login + """
+                <div class="dropdown"><button data-toggle="dropdown">Menu</button>
+                    <ul class="dropdown-menu"><li><a href="#">Item</a></li></ul></div>
+                <ul class="nav nav-tabs"><li class="active"><a data-toggle="tab" href="#one">One</a></li>
+                    <li><a data-toggle="tab" href="#two">Two</a></li></ul>
+                <div class="tab-content"><div class="tab-pane active" id="one">First</div>
+                    <div class="tab-pane" id="two">Second</div></div>
+                <button data-toggle="modal" data-target="#modal">Open</button>
+                <div id="modal" class="modal hide" tabindex="-1"><button data-dismiss="modal">Close</button></div>
+            """)
+            page.add_style_tag(content=urllib.request.urlopen('http://'+addr+'/min/?g=admin.css').read().decode())
             js=urllib.request.urlopen('http://'+addr+'/min/?g='+group+'.js').read().decode()
             page.add_script_tag(content=js)
             page.wait_for_timeout(400)
-            print(group, errors,flush=True)
+            page.set_default_timeout(3000)
+            page.click('[data-toggle=dropdown]')
+            assert page.is_visible('.dropdown-menu')
+            page.click(".dropdown-menu a")
+            page.click('a[href="#two"]')
+            assert not page.is_visible('.dropdown-menu')
+            assert page.is_visible('#two') and not page.is_visible('#one')
+            for escape in (True, False):
+                page.click('[data-target="#modal"]')
+                page.wait_for_selector('#modal.in')
+                if escape:
+                    page.keyboard.press('Escape')
+                else:
+                    page.click('[data-dismiss=modal]')
+                page.wait_for_selector('#modal', state='hidden')
+                assert not page.locator('.modal-backdrop').count()
+            print('PASS admin dropdown, tabs and modal dismissal')
             result=page.evaluate('''() => {
                 const result=[$.fn.jquery];
                 $('#modal').modal('show');result.push($('#modal').hasClass('in'));$('#modal').modal('hide');
