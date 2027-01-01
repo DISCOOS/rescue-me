@@ -146,6 +146,25 @@ $_SESSION=['logon'=>isset($_GET['signed'])];
             page.click('a[href="#two"]')
             assert not page.is_visible('.dropdown-menu')
             assert page.is_visible('#two') and not page.is_visible('#one')
+            # Exercise the real settings markup and AJAX handler with synthetic responses.
+            template = (src/'admin/gui/setup.gui.php').read_text()
+            markup = template[template.index('<ul id="tabs"'):template.index('<script>')]
+            markup = re.sub(r'<[?].*?[?]>', '', markup)
+            page.route('**/fixture.html?name=*', lambda r: r.fulfill(
+                content_type='text/plain', body=r.request.url.split('name=')[1]))
+            page.evaluate("""html => {
+                document.body.insertAdjacentHTML('beforeend', html);
+                location.hash = 'design';
+                R.tabs('tabs');
+            }""", markup)
+            for tab in ['design','maps','general']:
+                if tab != 'design':
+                    page.click('#tabs a[href="#'+tab+'"]')
+                page.wait_for_function("""id => location.hash === '#' + id &&
+                    document.querySelector('#tabs li.active a').hash === '#' + id &&
+                    document.getElementById(id).textContent === id""", arg=tab)
+                assert page.is_visible('#'+tab) and page.is_visible('#two')
+            print('PASS settings deep link, AJAX and independent tab groups')
             for escape in (True, False):
                 page.click('[data-target="#modal"]')
                 page.wait_for_selector('#modal.in')

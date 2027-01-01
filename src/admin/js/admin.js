@@ -1,3 +1,22 @@
+// R.tabs handles navigation and AJAX. Only switch the matching panel here.
+$(document).on('click', 'a[data-toggle="tab"]', function(event) {
+    event.preventDefault();
+    var panel = $(document.getElementById(this.hash.slice(1)));
+    var item = $(this).closest('li');
+    if (!panel.hasClass('tab-pane') || item.hasClass('active')) return;
+
+    var previous = item.siblings('.active').find('a')[0];
+    var show = $.Event('show', {relatedTarget: previous});
+    $(this).trigger(show);
+    if (show.isDefaultPrevented()) return;
+
+    item.siblings().removeClass('active');
+    item.addClass('active');
+    panel.siblings('.tab-pane').removeClass('active');
+    panel.addClass('active');
+    $(this).trigger($.Event('shown', {relatedTarget: previous}));
+});
+
 // Keep the selected link visible even when a group is loaded via AJAX.
 $(document).on('click', '[data-toggle="buttons-radio"] .btn', function() {
     $(this).closest('[data-toggle="buttons-radio"]').find('.btn.active').removeClass('active');
