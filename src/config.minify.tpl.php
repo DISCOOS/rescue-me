@@ -42,7 +42,6 @@
             'admin.js' => array
             (
                 '//js/jquery.min.js', 
-                '//js/jquery.ui-custom.min.js', 
                 '//js/jquery.validate.min.js', 
                 '//js/bootstrap.min.js',
                 '//js/bootstrap-editable.min.js', 

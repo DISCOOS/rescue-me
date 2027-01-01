@@ -30,7 +30,6 @@ R.prepare = function(element, options) {
         }, false);
     });
 
-    $(element).find('.jQshake').effect('shake');
 
     $(element).find('li.user:not(.editor)').click(function() {
         window.location.href = R.admin.url + 'user/' + $(this).attr('id');
