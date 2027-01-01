@@ -19,7 +19,7 @@ var markerNo = 0;
 var type = '<?=Properties::get(Properties::MAP_DEFAULT_BASE, $user_id)?>';
 var posFormat = '<?=Properties::text(Properties::MAP_DEFAULT_FORMAT, $user_id)?>';
 </script>
-<script src="<?=APP_URI?>js/map.js"></script>
+<script src="<?=APP_URI?>js/map.js?v=<?=substr(hash_file("sha256", __DIR__ . "/../js/map.js"), 0, 16)?>"></script>
 <script>   
     function initialize() {
         <?php

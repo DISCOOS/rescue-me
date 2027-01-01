@@ -12,7 +12,7 @@ function Model(options) { Object.assign(this,options) }
 function Marker(options) { Object.assign(this,options); this.appendChild=image=>this.image=image }
 function element(){return new Proxy({}, {get:()=>()=>element()})}
 for(const file of process.argv.slice(2)){
- const ctx={R:{format_dtg:String,format_since:String},document:{createElement:()=>({})},
+ const ctx={google:{maps:{}},R:{format_dtg:String,format_since:String},document:{createElement:()=>({})},
    markers:[],circles:[],infowindows:[],posFormat:'test',lastInfoWindow:null,
    map:{panTo(p){this.center=p},setZoom(){}},$:element}
  require('node:vm').runInNewContext(require('node:fs').readFileSync(file,'utf8'),ctx)
