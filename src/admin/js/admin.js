@@ -1,3 +1,8 @@
+// Keep the selected link visible even when a group is loaded via AJAX.
+$(document).on('click', '[data-toggle="buttons-radio"] .btn', function() {
+    $(this).closest('[data-toggle="buttons-radio"]').find('.btn.active').removeClass('active');
+    $(this).addClass('active');
+});
 
 $(document).ready(function() {
     
@@ -176,8 +181,6 @@ R.prepare = function(element, options) {
     });
     
     $(element).find('[rel="tooltip"]').tooltip();
-
-    $(element).find('.btn-group').button();
 
     // Add form validation
     R.form.validate(element);

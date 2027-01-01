@@ -115,6 +115,31 @@ $_SESSION=['logon'=>isset($_GET['signed'])];
             page.add_script_tag(content=js)
             page.wait_for_timeout(400)
             page.set_default_timeout(3000)
+            # Settings and statistics fragments can arrive after initial page setup.
+            controls = subprocess.check_output(['/workspace/runtime/php','-d','short_open_tag=1','-r',
+                """foreach (['RATIOS_PER_STATE','RATIOS','TOTALS'] as $key) define($key,$key);
+                include 'gui/insights.controls.gui.php';"""],cwd=src,text=True)
+            page.evaluate("""html => {
+                const panel = document.createElement('section');
+                panel.id = 'stats';
+                panel.innerHTML = html;
+                document.body.append(panel);
+                panel.onclick = event => {
+                    window.destination = event.target.closest('a').getAttribute('href');
+                    event.preventDefault();
+                };
+            }""", controls)
+            active = page.locator('#stats .btn.active')
+            assert active.all_text_contents() == ['90d', 'RATIOS']
+            for label, destination, expected in [
+                ('30d', '?name=ratios&days=30', ['30d','RATIOS']),
+                ('30d', '?name=ratios&days=30', ['30d','RATIOS']),
+                ('TOTALS', '?name=counts&days=90', ['30d','TOTALS'])
+            ]:
+                page.locator('#stats').get_by_text(label, exact=True).click()
+                assert active.all_text_contents() == expected
+                assert page.evaluate('window.destination') == destination
+            print('PASS independent statistics controls and link targets')
             page.click('[data-toggle=dropdown]')
             assert page.is_visible('.dropdown-menu')
             page.click(".dropdown-menu a")
