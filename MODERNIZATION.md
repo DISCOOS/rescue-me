@@ -36,8 +36,13 @@ reference is `prod` at `b013c1b`. A branch update does not deploy a release.
   settings, logs, users and cases before adopting locally hosted assets.
 - `experiment/release-assets` starts from `b56a17e`. Commit `0376a8f`
   excludes the disabled Minify builder with jQuery 1.6.3. Commit `77e4e31`
-  separately excludes the old PHAR. Check consumers of the download in
-  `build/installer` before adopting this second change. Neither is deployed.
+  separately excludes the old PHAR. The operator confirmed retirement.
+  Keep the existing file-based rollout. Debian packaging is out of scope.
+  Branch `cleanup/retire-phar` at `41ab996` removes both installers and the
+  package command. Release checks reject stale downloads. Browser tests
+  and release policy passed on a clean checkout. Legacy CLI help works on
+  PHP 5.3. PHP 8.4 cannot parse legacy offset syntax in build/inc/build.inc.php
+  at line 74. Keep that CLI outside the deployment path. No server changes.
   The clean combined tree passed release-policy.py, minify-etag.php,
   jquery-browser.py and release.sh in the isolated lab. Source switching,
   repeat activation, reversal and hotfix refusal do not cover database
