@@ -27,6 +27,7 @@ for i in {1..300};do
  sleep .1
 done
 python3 "$R/migration/reconcile.py"
+python3 "$R/dashboard/check.py"
 for v in 55 84;do
  echo "=== $v ==="
  python3 "$R/flow.py" "$v"

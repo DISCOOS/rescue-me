@@ -49,3 +49,20 @@ without the SMS defaults. Test both empty and supplied case references and
 require the mock provider reference and empty error after sending.
 The SQL fixture is for empty lab tables only. Before adoption, review other
 writers, explicit NULL values, column attributes and the restore path.
+
+### Dashboard routine rehearsal
+
+The runner tests three PHP endpoints over loopback on PHP 8.4 with a minimal
+lab DB adapter. MySQL 5.5 uses the repository v1 SQL and a copy of the PHP
+candidate with the original procedure names. MySQL 8.4 uses unchanged endpoint
+files and lab-generated SQL. The repository migration alone lacks the three
+ui_ procedures (1305). Reusing the original names exposes reserved row and
+rows aliases (1064), then strict grouping (1055). The lab quotes both aliases
+and uses ANY_VALUE only in the ungrouped variant. Only sum is consumed there.
+Do not rely on its distinct user metric or deploy the lab generator.
+
+Compare JSON excluding generation time after each SQL fixture mutation, and
+assert independent category counts. Scope is one exercise with a global
+90-day and an operator 7-day query. The empty last-success warning remains.
+Before release, compare deployed SQL privately, package reviewed routines,
+verify grants and test multiple operators on the same reporting date.
