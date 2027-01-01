@@ -211,7 +211,7 @@ if v=='84':
  h,b=save_setting('32')
  assert json.loads(b)==dict(value='32',text='32')
  h,b=save_setting('invalid')
- assert '400' in h
+ assert 'Status: 400' in h
  assert 'data-value="32"' in json.loads(req(2,'/admin/setup/2',query=dict(name='general'))[1])['html']
  print('PASS setting saved, rejected invalid value and preserved state')
  for key,raw,expected in [

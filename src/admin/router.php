@@ -281,7 +281,7 @@
             } 
             else {
                 
-                header('HTTP 400 Bad Request', true, 400);
+                header('HTTP/1.1 400 Bad Request', true, 400);
                 echo ILLEGAL_OPERATION;
             }
 
@@ -318,13 +318,13 @@
                 // Assert property value
                 $allowed = Properties::accept($name, $value);
                 if($allowed !== TRUE ) {
-                    header('HTTP 400 Bad Request', true, 400);
+                    header('HTTP/1.1 400 Bad Request', true, 400);
                     echo $allowed;
                     exit;
                 }                        
                 
                 if(!Properties::set($name, $value, $id)) {
-                    header('HTTP 400 Bad Request', true, 400);
+                    header('HTTP/1.1 400 Bad Request', true, 400);
                     echo SETTING.''." $name=$value ".strtolower(NOT_SAVED);
                     exit;
                 }
@@ -338,7 +338,7 @@
                 
             } 
             else {
-                header('HTTP 400 Bad Request', true, 400);
+                header('HTTP/1.1 400 Bad Request', true, 400);
                 echo ILLEGAL_OPERATION;
             }
             
