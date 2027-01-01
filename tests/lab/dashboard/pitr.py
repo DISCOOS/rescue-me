@@ -73,7 +73,10 @@ def capture(sql, schema, lab):
             continue
         raise RuntimeError('Accepted incomplete binlogs')
     print('PASS missing and truncated binlogs rejected before replay')
-    events = decode(logs)
+    from shipping import ship
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as recovered:
+        events = decode(ship(logs, recovered))
 
     def replay():
         if Path.cwd() == source or sql('84','SELECT @@datadir') != f'{Path.cwd()}/data84/':

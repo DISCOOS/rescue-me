@@ -139,3 +139,19 @@ encrypted log shipping, authenticated manifests, snapshot consistency
 under writes, lag alarms, complete interval coverage and an isolated restore
 after loss of the source. Reconcile valid writes after the chosen boundary
 before switching traffic.
+
+### Encrypted log delivery rehearsal
+
+The two closed synthetic logs are encrypted with the same disposable public
+key and published to a separate local directory. The test interrupts the
+second publication, retries without replacing completed files, checks alert
+transitions on a simulated five-minute clock and replays decrypted copies.
+Local hard links prevent name replacement during publication only. They do
+not enforce retention. This test uses both keyrings on the same host.
+
+For external testing, select an independently administered EEA object store
+with versioning and retention locks. Separate test and production. Isolate
+recovery keys from both the writer and storage account. Require a restricted
+writer, independent monitoring of contiguous verified coverage, authenticated
+manifests and a full restore with the source offline. Agree on retention,
+data processing terms and recovery objectives before provisioning.
