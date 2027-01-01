@@ -1,18 +1,6 @@
 R = R || {};
 R.map = {};
-R.map.icons = new Array();
-
-if(typeof google !== "undefined") {
-
-    R.map.icons["red"] = new google.maps.MarkerImage(
-            "https://www.google.com/intl/en_us/mapfiles/ms/micons/red-dot.png",
-            // This marker is 32 pixels wide by 32 pixels tall.
-            new google.maps.Size(32, 32),
-            // The origin for this image is 0,0.
-            new google.maps.Point(0, 0),
-            // The anchor for this image is at 16,32.
-            new google.maps.Point(16, 32));
-
+(function() {
     /**
      * Load Google Map into given div
      * 
@@ -25,6 +13,7 @@ if(typeof google !== "undefined") {
     R.map.load = function (id, lat, lon, acc, type) {
         type = type || google.maps.MapTypeId.TERRAIN;
         var mapProp = {
+            mapId: rescueMapId,
             center: new google.maps.LatLng(lat, lon),
             zoom: R.map.getZoom(acc),
             minZoom: 7,
@@ -71,21 +60,15 @@ if(typeof google !== "undefined") {
 
     };
 
-    R.map.getMarkerImage = function (iconColor) {
-        if ((typeof(iconColor) === "undefined") || (iconColor === null)) {
-            iconColor = "red";
-        }
-        if (!R.map.icons[iconColor]) {
-            R.map.icons[iconColor] = new google.maps.MarkerImage("https://www.google.com/intl/en_us/mapfiles/ms/micons/" + iconColor + "-dot.png",
-                    // This marker is 32 pixels wide by 32 pixels tall.
-                    new google.maps.Size(32, 32),
-                    // The origin for this image is 0,0.
-                    new google.maps.Point(0, 0),
-                    // The anchor for this image is at 16,32.
-                    new google.maps.Point(16, 32));
-        }
-        return R.map.icons[iconColor];
+    R.map.getMarkerImage = function (color) {
+        var image = document.createElement('img');
+        image.src = 'https://www.google.com/intl/en_us/mapfiles/ms/micons/' + (color || 'red') + '-dot.png';
+        image.width = image.height = 32;
+        image.alt = '';
+        return image;
     };
+
+
 
     /*/ NOT IN USE
     R.map.StatkartMapType = function (name, layer) {
@@ -133,7 +116,7 @@ if(typeof google !== "undefined") {
             lastInfoWindow.close();
             lastInfoWindow = null;
         }
-        map.panTo(markers[markerNo].getPosition());
+        map.panTo(markers[markerNo].position);
         map.setZoom(R.map.getZoom(markers[markerNo].acc));
     };
 
@@ -159,20 +142,20 @@ if(typeof google !== "undefined") {
         
         markerNo = markers.length;
         
-        markers[markerNo] = new google.maps.Marker({
+        markers[markerNo] = new google.maps.marker.AdvancedMarkerElement({
                   map: map,
                   position: new google.maps.LatLng(lat, lon),
-                  draggable: false,
-                  icon: R.map.getMarkerImage(color),
+
                   title: '+/- '+acc+' meter ('+R.format_dtg(timestamp)+')'
             });
+        markers[markerNo].appendChild(R.map.getMarkerImage(color));
         circles[markerNo] = new google.maps.Circle({
                   strokeColor: color,
                   fillOpacity: 0.1,
                   map: map,
+                  center: markers[markerNo].position,
                   radius: acc
             });
-        circles[markerNo].bindTo('center', markers[markerNo], 'position');
         infowindows[markerNo] = new google.maps.InfoWindow({
                 content: '<u>'+posFormat+':</u><br /> '+
                          posText+'<br /><br />'+
@@ -238,4 +221,4 @@ if(typeof google !== "undefined") {
             R.map.showInfoWindow(marker, map, infowindow);
         });
     };
-}
+}());

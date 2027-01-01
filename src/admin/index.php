@@ -34,8 +34,13 @@
         <link rel="shortcut icon" href="<?=APP_URI?>img/favicon.ico" >
         <link rel="apple-touch-icon" href="<?=APP_URI?>img/rescueme-non-trans.png" >
         <link href="<?=APP_URI?>css/admin.css" rel="stylesheet">
-        <script type="text/javascript" src="//maps.googleapis.com/maps/api/js?key=<?=GOOGLE_API_KEY?>"></script>
-        <script type="text/javascript" src="<?=APP_URI?>js/admin.js"></script>
+        <script src="<?=APP_URI?>js/admin.js"></script>
+        <script>
+            var rescueMapsReady = $.Deferred();
+            function rescueMapsLoaded() { rescueMapsReady.resolve(); }
+        </script>
+        <script async src="https://maps.googleapis.com/maps/api/js?key=<?=rawurlencode(GOOGLE_API_KEY)?>&amp;loading=async&amp;libraries=marker&amp;callback=rescueMapsLoaded"
+                onerror="rescueMapsReady.reject()"></script>
     </head>
 
     <body>

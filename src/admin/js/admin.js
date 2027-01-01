@@ -271,6 +271,12 @@ R.modal.load = function(url, target, data) {
 
 // Used in operation.close.gui.php to get the place of a location
 R.geoname = function(lat, lon, callback) {
+    rescueMapsReady.done(function() {
+        R.lookupPlace(lat, lon, callback);
+    }).fail(function() { callback(false); });
+};
+
+R.lookupPlace = function(lat, lon, callback) {
     var geocoder = new google.maps.Geocoder();
     var latlng = new google.maps.LatLng(lat, lon);
     geocoder.geocode({'latLng': latlng}, function(results, status) {

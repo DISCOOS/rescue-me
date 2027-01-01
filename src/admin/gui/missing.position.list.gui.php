@@ -10,6 +10,7 @@
 ?>
 
 <script>
+var rescueMapId = <?=json_encode(defined('GOOGLE_MAP_ID') ? GOOGLE_MAP_ID : 'DEMO_MAP_ID', JSON_HEX_TAG)?>;
 var markers = new Array();
 var circles = new Array();
 var infowindows = new Array();
@@ -70,11 +71,9 @@ var posFormat = '<?=Properties::text(Properties::MAP_DEFAULT_FORMAT, $user_id)?>
     }
                    
     $(document).ready(function() {
-        if(typeof google !== "undefined") {
-            initialize();
-        } else {
+        rescueMapsReady.done(initialize).fail(function() {
             $("#map").html('<p class="map"><?=_("Google Maps not loaded")?></p>');
-        }
+        });
         setInterval(function(){R.updateTimes()}, 1000);
     });
 
