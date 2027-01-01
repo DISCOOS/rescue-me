@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         for group in ['index','admin']:
             page=browser.new_page()
             errors=[]
-            page.on('pageerror',lambda e:errors.append(str(e)))
+            page.on('pageerror',lambda e:errors.append(e.stack))
             (src/'fixture.html').write_text('<!doctype html>')
             page.goto('http://'+addr+'/fixture.html')
             page.route('**/*',lambda r:r.abort())
@@ -59,12 +59,45 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                     page.locator('#logon button[type=submit]').click(timeout=2000)
                     assert page.evaluate('window.submissions') == expected
                 assert page.evaluate("typeof $.ui !== 'undefined'") == ('jquery.ui-custom' in (src/'config.minify.php').read_text())
+                from urllib.parse import parse_qs
+                posts = []
+                def save(route):
+                    data = parse_qs(route.request.post_data)
+                    posts.append(data)
+                    if len(posts) == 1:
+                        route.fulfill(status=400, body='Invalid')
+                    else:
+                        route.fulfill(json={'value':'32','text':'32'})
+                page.route('**/save', save)
+                page.route('**/options', lambda r:r.fulfill(json=[{'value':0,'text':'Zero'},{'value':1,'text':'One'}]))
                 page.evaluate("""() => {
-                    $('<a id="setting">test</a>').appendTo('body').editable({type:'text',mode:'inline'}).editable('show');
+                    for (const type of ['text','select','checklist']) {
+                        $('<a class="property-editor" href="#">').attr({
+                            id:type,'data-type':type,'data-value':'0','data-pk':type,
+                            'data-source':'/options','data-url':'/save','data-save':'Save',
+                            'data-cancel':'Cancel','data-error':'Failed'
+                        }).text('Zero').appendTo('body');
+                    }
                 }""")
-                page.locator('.editable-input input').fill('changed',timeout=2000)
-                page.locator('.editable-submit').click(timeout=2000)
-                page.wait_for_function("document.querySelector('#setting').textContent==='changed'",timeout=2000)
+                page.set_default_timeout(2500)
+                page.click('#text')
+                page.fill('.property-form input','bad')
+                page.click('.property-form button[type=submit]')
+                page.get_by_text('Failed',exact=True).wait_for()
+                page.keyboard.press('Escape')
+                assert page.inner_text('#text')=='Zero'
+                page.click('#text')
+                page.fill('.property-form input','32')
+                page.press('.property-form input','Enter')
+                page.wait_for_function("document.querySelector('#text').textContent==='32'")
+                page.click('#select')
+                page.select_option('.property-form select','1')
+                page.click('.property-form button[type=submit]')
+                page.click('#checklist')
+                page.check('.property-form input[value="1"]')
+                page.click('.property-form button[type=submit]')
+                page.wait_for_selector('.property-form',state='detached')
+                assert len(posts)==4 and posts[2]['value']==['1'] and posts[3]['value[]']==['0','1']
                 assert page.evaluate("""() => new Promise(resolve => {
                     let count=0;
                     R.longFetch('/positions',data=>count=data[0].acc,{num:0},1000,()=>resolve(count));

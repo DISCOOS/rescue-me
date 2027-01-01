@@ -33,7 +33,7 @@
         
         <link rel="shortcut icon" href="<?=APP_URI?>img/favicon.ico" >
         <link rel="apple-touch-icon" href="<?=APP_URI?>img/rescueme-non-trans.png" >
-        <link href="<?=APP_URI?>css/admin.css" rel="stylesheet">
+        <link href="<?=APP_URI?>css/admin.css?v=<?=substr(hash_file("sha256", __DIR__ . "/css/admin.css"), 0, 16)?>" rel="stylesheet">
         <script src="<?=APP_URI?>js/admin.js?v=<?=substr(hash_file("sha256", __DIR__ . "/js/admin.js"), 0, 16)?>-<?=substr(hash_file("sha256", __DIR__ . "/../js/jquery.min.js"), 0, 16)?>-<?=substr(hash_file("sha256", __DIR__ . "/../js/jquery.validate.min.js"), 0, 16)?>"></script>
         <script>
             var rescueMapsReady = $.Deferred();

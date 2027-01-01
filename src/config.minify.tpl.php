@@ -33,7 +33,6 @@
             (
                 '//css/bootstrap.min.css', 
                 '//css/bootstrap.fix.css', 
-                '//css/bootstrap-editable.css', 
                 '//admin/css/admin.css',
                 '//admin/css/admin.responsive.css',
                 '//admin/css/map.css'
@@ -44,7 +43,6 @@
                 '//js/jquery.min.js', 
                 '//js/jquery.validate.min.js', 
                 '//js/bootstrap.min.js',
-                '//js/bootstrap-editable.min.js', 
                 '//js/bootstrap-paginator.min.js', 
                 '//js/i18next.min.js', 
                 '//js/rescueme.js', 

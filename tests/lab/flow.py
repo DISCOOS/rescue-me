@@ -36,7 +36,7 @@ version=sp.check_output(php+['-v'],env={'LD_LIBRARY_PATH':ld},text=True).splitli
 assert ('5.3.10' if v=='55' else '8.4.29') in version
 print(version)
 cookies={}
-def req(who,path,post=None):
+def req(who,path,post=None,query=None):
  parts=path.strip('/').split('/')
  if parts[0]=='admin':
   f='admin/index.php'
@@ -48,7 +48,8 @@ def req(who,path,post=None):
  elif parts[0]=='a':f='trace/abort.php';q={'id':parts[1]}
  elif parts[0]=='l':f='trace/locate.php';q={'id':parts[1]}
  else:f='trace/report.php';q=dict(zip('id lat lon acc alt timestamp'.split(),parts[1:]))
- body=url.urlencode(post or {})
+ q.update(query or {})
+ body=url.urlencode(post or {},doseq=True)
  env=dict(LD_LIBRARY_PATH=ld,REDIRECT_STATUS='200',SERVER_NAME='localhost',HTTP_HOST='localhost',SERVER_PORT='80',SERVER_PROTOCOL='HTTP/1.1',REMOTE_ADDR='127.0.0.1',HTTP_USER_AGENT='Mozilla/5.0 (iPhone)',REQUEST_URI=path,SCRIPT_NAME='/'+f,SCRIPT_FILENAME=str(app/f),DOCUMENT_ROOT=str(app),REQUEST_METHOD='POST' if post else 'GET',CONTENT_TYPE='application/x-www-form-urlencoded',CONTENT_LENGTH=str(len(body)),QUERY_STRING=url.urlencode(q),HTTP_COOKIE=cookies.get(who,''))
  res=sp.run(php,input=body.encode(),env=env,cwd=(app/f).parent,capture_output=True,timeout=10)
  out=res.stdout.decode(errors='replace').replace('\r','')
@@ -201,3 +202,23 @@ for token in links:
    assert '410 Gone' in h and 'closed' in b.lower()
   assert sql('select count(*) from positions')==before
   assert len(msgs())==5
+
+if v=='84':
+ h,b=req(2,'/admin/setup/2',query=dict(name='general'))
+ assert 'property-editor' in b, (h[:80],len(b))
+ def save_setting(value):
+  return req(2,'/admin/property/put/2',dict(pk='system.page.size',name='name',value=value,response='json'))
+ h,b=save_setting('32')
+ assert json.loads(b)==dict(value='32',text='32')
+ h,b=save_setting('invalid')
+ assert '400' in h
+ assert 'data-value="32"' in json.loads(req(2,'/admin/setup/2',query=dict(name='general'))[1])['html']
+ print('PASS setting saved, rejected invalid value and preserved state')
+ for key,raw,expected in [
+     ('map.default.base','terrain','terrain'),
+     ('trace.details',['trace.reference','trace.details.location'],'trace.reference,trace.details.location')]:
+  h,b=req(2,'/admin/property/put/2',{'pk':key,'value[]' if isinstance(raw,list) else 'value':raw,'response':'json'})
+  assert json.loads(b)['value']==expected,(key,h[:50],b[:100])
+ h,b=req(2,'/admin/property/put/2',dict(pk='system.page.size',value='25'))
+ assert not b.strip() and '400' not in h
+ print('PASS select, checklist and legacy empty response')

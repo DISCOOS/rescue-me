@@ -613,12 +613,21 @@
 
                     $type = self::type($name);
 
-                    $source = self::source($name);
-                    $source = ($source ? 'data-source="'.ADMIN_URI.$source.'"' : "");
-
-                    $text = self::text($name,$user_id);
-                    $attributes = 'data-type="'.$type.'" '.$source.' href="#" class="editable editable-click"';
-                    $value  = '<a id="name" data-pk="'.$name.'" data-value="'.$value.'"'.'" data-url="'.$url.'"'.$attributes .'>'.$text.'</a>';
+                    $attributes = array(
+                        'class' => 'property-editor', 'href' => '#',
+                        'data-type' => $type, 'data-pk' => $name, 'data-value' => $value,
+                        'data-url' => $url, 'data-save' => SAVE, 'data-cancel' => CANCEL,
+                        'data-error' => NOT_SAVED
+                    );
+                    if ($source = self::source($name)) {
+                        $attributes['data-source'] = ADMIN_URI.$source;
+                    }
+                    $value = '<a';
+                    foreach ($attributes as $key => $attribute) {
+                        $value .= ' '.$key.'="'.htmlspecialchars((string)$attribute, ENT_QUOTES, 'UTF-8').'"';
+                    }
+                    $text = htmlspecialchars((string)self::text($name, $user_id), ENT_QUOTES, 'UTF-8');
+                    $value .= '>'.($type === 'checklist' ? str_replace('&lt;br&gt;', '<br>', $text) : $text).'</a>';
                     $cells[] = array('value' => $value);
                     
                     $text = self::description($name);

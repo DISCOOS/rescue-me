@@ -607,3 +607,7 @@ input:checked + .slider:before {
 .slider.round:before {
     border-radius: 50%;
 }
+
+.property-editor { white-space: pre-line; border-bottom: 1px dashed; }
+.property-form { margin: 0; }
+.property-form .btn, .property-form [role=alert] { margin-left: 4px; }

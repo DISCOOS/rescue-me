@@ -328,6 +328,13 @@
                     echo SETTING.''." $name=$value ".strtolower(NOT_SAVED);
                     exit;
                 }
+                if (isset($_POST['response']) && $_POST['response'] === 'json') {
+                    header('Content-Type: application/json; charset=UTF-8');
+                    echo json_encode(array(
+                        'value' => (string)$value,
+                        'text' => str_replace('<br>', "\n", (string)Properties::text($name, $id))
+                    ));
+                }
                 
             } 
             else {

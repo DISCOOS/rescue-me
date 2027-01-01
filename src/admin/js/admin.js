@@ -6,8 +6,6 @@ $(document).ready(function() {
         alignment: "center"
     };
     
-    // Make x-editable inline
-    $.fn.editable.defaults.mode = 'inline';
     
     // Prepare DOM
     R.prepare(document.documentElement, R.options);
@@ -187,8 +185,6 @@ R.prepare = function(element, options) {
     // Add capslock listeners to password
     R.CapsLock.listen('[type="password"]');
 
-    // Register editables
-    $(element).find('.editable').editable({savenochange: true});
     
     // Register paginators
     $(element).find('.pagination').each(function() { R.paginator(this, options) });
@@ -548,4 +544,87 @@ R.checkCountry = function(country, system_country) {
     else {
         $("#roaming").hide();
     } 
-}
+};
+
+// Settings rows can be replaced by AJAX. Bind once and keep the last saved value.
+(function () {
+    var active;
+    function close() {
+        if (!active || active.saving) return;
+        active.form.remove();
+        active.link.show().trigger('focus');
+        active = null;
+    }
+    $(document).on('click', function (event) {
+        if (active && !active.form[0].contains(event.target)) close();
+    }).on('click', 'a.property-editor', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        if (active) return;
+        var link = $(this), type = link.attr('data-type'), value = link.attr('data-value');
+        var form = $('<form class="form-inline property-form">').insertAfter(link.hide());
+        var state = active = {form: form, link: link, saving: false};
+        var input = $('<span>').appendTo(form);
+        var save = $('<button type="submit" class="btn btn-primary" disabled>').text(link.attr('data-save')).appendTo(form);
+        $('<button type="button" class="btn">').text(link.attr('data-cancel')).appendTo(form).on('click', close);
+        var error = $('<span role="alert" class="text-error">').appendTo(form);
+        var field, ready = false;
+        function failed() {
+            if (state !== active) return;
+            state.saving = false;
+            form.find(':input').prop('disabled', false);
+            save.prop('disabled', !ready);
+            error.text(link.attr('data-error'));
+            if (ready) input.find(":input").first().trigger("focus");
+        }
+        function enable() {
+            ready = true;
+            save.prop('disabled', false);
+            input.find(':input').first().trigger('focus');
+        }
+        form.on('keydown', function (e) {
+            if (e.key === 'Escape') { e.preventDefault(); close(); }
+        }).on('submit', function (e) {
+            e.preventDefault();
+            if (!ready || state.saving) return;
+            var next = field ? field.val() : input.find(':checked').map(function () { return this.value; }).get();
+            state.saving = true;
+            error.empty();
+            form.find(':input').prop('disabled', true);
+            $.ajax({
+                url: link.attr('data-url'), type: 'POST', dataType: 'json', timeout: 15000,
+                data: {pk: link.attr('data-pk'), name: 'name', value: next, response: 'json'}
+            }).done(function (result) {
+                if (!result || typeof result.value !== 'string' || typeof result.text !== 'string') return failed();
+                link.attr('data-value', result.value).text(result.text);
+                state.saving = false;
+                close();
+            }).fail(failed);
+        });
+        if (type === 'text') {
+            field = $('<input type="text">').val(value).appendTo(input);
+            enable();
+            return;
+        }
+        $.ajax({url: link.attr('data-source'), dataType: 'json', timeout: 15000}).done(function (items) {
+            if (state !== active) return;
+            if (!Array.isArray(items) || !items.length) return failed();
+            if (type === 'select') field = $('<select>').appendTo(input);
+            var selected = value.split(',');
+            items.forEach(function (item) {
+                var key = String(item.value);
+                if (field) {
+                    field.append($('<option>').val(key).text(item.text));
+                } else {
+                    var label = $('<label class="checkbox">').appendTo(input);
+                    $('<input type="checkbox">').val(key).prop('checked', selected.indexOf(key) >= 0).appendTo(label);
+                    label.append(document.createTextNode(item.text));
+                    input.append('<br>');
+                }
+            });
+            if (field && field.val(value).val() === null) field.prop('selectedIndex', 0);
+            enable();
+        }).fail(failed);
+    });
+}());
