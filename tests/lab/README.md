@@ -59,7 +59,7 @@ files and lab-generated SQL. The repository migration alone lacks the three
 ui_ procedures (1305). Reusing the original names exposes reserved row and
 rows aliases (1064), then strict grouping (1055). The lab quotes both aliases
 and uses ANY_VALUE only in the ungrouped variant. Only sum is consumed there.
-Do not rely on its distinct user metric or deploy the lab generator.
+Do not rely on its distinct user metric or deploy the local installer externally.
 
 Compare JSON excluding generation time after each SQL fixture mutation, and
 assert independent category counts. Start with one exercise with a global

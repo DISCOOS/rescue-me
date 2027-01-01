@@ -48,20 +48,13 @@ def get(port,path):
     finally:
         client.close()
 
-def candidate(ddl):
-    # Only the ungrouped dashboard consumes this variant, reading sum.
-    # ANY_VALUE preserves permissive grouping. The users metric is unreliable.
-    ddl = ddl.replace(' AS row,',' AS `row`,').replace(' as rows,',' as `rows`,')
-    ddl = ddl.replace('trend_get','ui_trend_get')
-    block = ddl[ddl.index('    CREATE PROCEDURE stats_get'):ddl.index('    DROP PROCEDURE IF EXISTS trend_list')]
-    return ddl.replace(block, block.replace('stats_get','ui_stats_get') +
-                       block.replace('stats_get','ui_stats84_get').replace('M.user_id as user_id','ANY_VALUE(M.user_id) as user_id'))
-
 def sql(v, statement):
     return subprocess.check_output(['bash',lab/'sql',v], input=statement, text=True, timeout=30).strip()
 
 if __name__ == '__main__':
-    import secrets
+    import secrets, sys
+    sys.path.insert(0,str(Path(__file__).resolve().parents[3]/"infra/test/local"))
+    from dashboard import install, entries
     lab = Path(__file__).resolve().parents[1]
     src = lab.parents[1]/'src'
     db = 'dashboard_' + secrets.token_hex(5)
@@ -75,11 +68,20 @@ if __name__ == '__main__':
             if v=='84' and 'ONLY_FULL_GROUP_BY' not in sql(v,'SELECT @@sql_mode'):
                 raise RuntimeError('Strict grouping required')
             sql(v, f'CREATE DATABASE {db} CHARACTER SET utf8;'+use+(src/'db/rescueme.sql').read_text())
-            sql(v, use+(ddl if v=='55' else candidate(ddl)))
+            if v == '55':
+                sql(v,use+ddl)
+            elif not install(db):
+                raise RuntimeError('Expected fresh installation')
             sql(v, use+(lab/'migration/seed.sql').read_text())
             directory = Path(db+v)
             directory.mkdir(mode=0o700)
             config = Path(__file__).with_name('config.php').read_text()
+            if v == '84':
+                client = 'reader' + db[-10:]
+                sql(v,f"CREATE USER {client}@localhost; GRANT SELECT ON `{db.replace('_',chr(92)+'_')}`.* TO {client}@localhost;")
+                for entry in entries:
+                    sql(v,f'GRANT EXECUTE ON PROCEDURE {db}.{entry} TO {client}@localhost')
+                config = config.replace("DB_USERNAME='root'",f"DB_USERNAME='{client}'")
             (directory/'config.php').write_text(config.replace('synthetic',db).replace('COMMON_PATH',str(src/'inc/common.inc.php')))
             for name in ('stats.php','trends.php','ranks.php'):
                 body = (src/name).read_bytes()
@@ -157,3 +159,15 @@ if __name__ == '__main__':
                     if values != expected:
                         raise RuntimeError((path,values,expected))
             print('PASS two operators, nine HTTP pairs, leader',7+located)
+        if install(db):
+            raise RuntimeError('Unexpected reinstall')
+        print('PASS unchanged dashboard inventory')
+        sql('84',use+"ALTER PROCEDURE ui_stats_get COMMENT 'drift' SQL SECURITY INVOKER")
+        try:
+            install(db)
+        except RuntimeError as error:
+            if 'Routine drift' not in str(error):
+                raise
+            print('PASS refused changed routine')
+        else:
+            raise RuntimeError('Undetected routine drift')

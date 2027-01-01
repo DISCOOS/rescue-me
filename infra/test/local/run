@@ -25,6 +25,7 @@ export LD_LIBRARY_PATH=/workspace/runtime/usr/lib/x86_64-linux-gnu
 /workspace/runtime/usr/sbin/apache2 -X -f "$PWD/http.conf" & pids+=($!)
 for i in {1..100};do if test -S fpm.sock && bash /workspace/modern/tests/lab/sql 84 -e 'select 1' 2>/dev/null;then break;fi;sleep .1;done
 python3 "$P/check.py" 84
+python3 "$P/dashboard.py" | grep -Fx installed
 python3 "$P/assets.py"
 snapshot(){
  bash /workspace/modern/tests/lab/sql 84 rescueme -e 'select * from operations;select * from missing;select * from positions;select * from users'
@@ -33,5 +34,7 @@ snapshot(){
 snapshot >before
 install_local | tee second
 grep -Eq 'changed=0 ' second
+python3 "$P/dashboard.py" | grep -Fx unchanged
+python3 "$P/assets.py"
 snapshot | cmp before -
 echo PASS rerun

@@ -43,3 +43,19 @@ Back up both active configurations and validate the candidate files with the ser
 Use host-only HSTS for 300 seconds during testing. Verify automated certificate renewal before extending it. Keep SameSite=Lax for top-level navigation from SMS and limit cross-origin referrers to the origin for map compatibility. Existing session cookies need reissuance before the new attributes apply.
 
 Run the [release checks](../../tests/lab/README.md) and verify fresh login, protected pages, logout, existing tracking links and all five asset MIME types. Verify map rendering in a browser before promotion.
+
+## Local dashboard installation
+
+The local runner installs the dashboard after the synthetic application
+fixture and checks all three HTTP endpoints before and after the second
+Ansible pass. The installer requires the isolated MySQL 8.4 socket lab.
+It generates compatible routines from v1, assigns a locked schema-scoped
+definer and adds three procedure grants to the local synthetic account.
+The database account is for a private lab only. Dynamic SQL runs with definer
+rights. Review grants and input handling before any external deployment.
+
+A local marker records generated SQL and routine and trigger metadata.
+A matching replay skips DDL. Missing markers with existing objects, partial
+installations or changed definitions require manual inspection. The marker
+does not verify grants or table definitions. Preserve the lab on failure.
+Do not use this installer on a live database.
