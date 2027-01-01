@@ -1,4 +1,5 @@
 """Restore an isolated synthetic MySQL 8.4 dashboard into a second instance."""
+from encrypted import encrypted_export
 from pathlib import Path
 import os
 import re
@@ -18,20 +19,19 @@ def restore(db, directory, source_port, sql, server, get, install, entries):
     tables = re.findall(r'CREATE TABLE IF NOT EXISTS `(\w+)`', schema)
     if len(tables) != 10 or sql('84','SELECT @@datadir') != str(home/'data84')+'/':
         raise RuntimeError('Unexpected source')
-    def dump():
-        return subprocess.check_output([
+    def dump_command():
+        return [
             '/workspace/dbtest/usr/bin/mariadb-dump','--no-defaults','--skip-ssl',
             '--socket='+str(Path.cwd()/'84.sock'),'-uroot','--compact','--single-transaction',
             '--skip-triggers','--skip-add-locks','--skip-disable-keys','--no-create-info',
-            '--complete-insert','--order-by-primary','--hex-blob',db,*tables],timeout=30)
+            '--complete-insert','--order-by-primary','--hex-blob',db,*tables]
 
     def snapshot(port):
         return [get(port,f'/{name}.php?type=exercise&days=90&user_id={user}')
                 for user in (0,7,8) for name in ('stats','trends','ranks')]
 
     expected = snapshot(source_port)
-    backup = work/'fixture.sql'
-    backup.write_bytes(dump())
+    backup = encrypted_export(dump_command())
     start = time.monotonic()
     with (work/'server.log').open('w') as log:
         subprocess.run(['bash',launcher,'--initialize-insecure'],cwd=work,stderr=log,check=True,timeout=60)
@@ -51,8 +51,8 @@ def restore(db, directory, source_port, sql, server, get, install, entries):
             else:
                 raise TimeoutError('MySQL startup')
             sql('84',f'CREATE DATABASE {db} CHARACTER SET utf8;'+use+'\n'+schema)
-            sql('84',use+'\n'+backup.read_text())
-            if dump() != backup.read_bytes():
+            sql('84',use+'\n'+backup.decode())
+            if subprocess.check_output(dump_command(),timeout=30) != backup:
                 raise RuntimeError('Restored application rows differ')
             if not install(db):
                 raise RuntimeError('Expected fresh dashboard')

@@ -80,14 +80,42 @@ or simultaneous writes.
 The dashboard check also starts a second socket-only MySQL 8.4 instance.
 It uses mariadb-dump as a client against MySQL, takes a single-transaction
 data-only dump of the ten repository tables under a synthetic write freeze,
+encrypts it with a disposable public key, checks integrity, decrypts in memory,
 loads a new schema and compares the ordered exports byte for byte before
 rebuilding routines, grants and derived statistics. It compares nine HTTP
 responses ignoring generation time, then applies one delayed position to the
 copy and verifies that only the restored dashboard changes. The local timer
-starts after export and stops after the initial HTTP comparisons.
+starts after decryption and stops after the initial HTTP comparisons.
 
 The private dashboard-dr directory retains unencrypted synthetic data for
 inspection. Never supply real data. This small experiment excludes live schema
-extensions, historical sequence gaps, off-host storage, encryption, binlog
+extensions, historical sequence gaps, off-host storage, binlog
 replay, automatic scheduling and the recovery of real user sessions. The
 source server remains online for comparison. The duration is not an RTO.
+
+### Daily backup proposal (inactive)
+
+The [timer](dr/rescueme-backup.timer) proposes 02:15 UTC daily with catch-up
+after downtime. The [service](dr/rescueme-backup.service) expects both
+backup.sh and archive.sh in /opt/rescueme-backup, a dedicated service user,
+and /etc/rescueme/backup.env with DEST=/mnt/rescueme-backup, DB_CNF pointing
+to a restricted client file, ENGINE=mysql and RECIPIENT set to the verified
+40-character encryption fingerprint. Provision only the public key in the
+writer keyring. Keep recovery keys independently protected and available
+even if the application host is lost. Never reuse disposable lab keys.
+
+Require separately administered storage and verify its identity and recovery
+access before enabling. A mount check alone cannot prove off-host isolation.
+Only timestamped directories are complete. Investigate partial directories
+and missed runs. Alert independently on failures and no completion within
+26 hours. A checksum detects accidental corruption, not malicious replacement.
+Protect against overwrites independently. No retention deletion is enabled.
+
+The drill uses a separate directory on the same disk and disposable keyrings.
+The test archive becomes unreadable when those keys expire or are discarded.
+The timer is not installed. Validate system service execution, native MySQL
+dump including DDL, definers, triggers and events, recovery on a separate
+host and a signed-off retention policy before activation. The lab's data-only
+restore is a different path. Daily snapshots alone can lose up to a day of
+writes even when every run succeeds. Rehearse point-in-time recovery before
+setting a shorter loss target.

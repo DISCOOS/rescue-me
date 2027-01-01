@@ -1,0 +1,19 @@
+[Unit]
+Description=Encrypted RescueMe database export
+RequiresMountsFor=/mnt/rescueme-backup
+
+[Service]
+Type=oneshot
+User=rescueme-backup
+UMask=0077
+EnvironmentFile=/etc/rescueme/backup.env
+Environment=GNUPGHOME=/var/lib/rescueme-backup
+StateDirectory=rescueme-backup
+UnsetEnvironment=DRILL
+ExecStart=/bin/bash /opt/rescueme-backup/backup.sh
+TimeoutStartSec=2h
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/mnt/rescueme-backup
