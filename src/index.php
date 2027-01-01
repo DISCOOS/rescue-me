@@ -15,7 +15,7 @@
         <link rel="shortcut icon" href="img/favicon.ico" >
         <link rel="apple-touch-icon" href="<?=APP_URI?>img/rescueme-non-trans.png" >
         <link href="css/index.css" rel="stylesheet">
-        <script src="js/index.js?v=<?=substr(hash_file("sha256", __DIR__ . "/js/jquery.min.js"), 0, 16)?>"></script>
+        <script src="js/index.js?v=<?=substr(hash_file("sha256", __DIR__ . "/js/jquery.min.js"), 0, 16)?>-<?=substr(hash_file("sha256", __DIR__ . "/js/public.js"), 0, 16)?>"></script>
     </head>
 
     <body>
@@ -28,10 +28,8 @@
                         
                  ?>
                     <li id="start"><a href="<?= ADMIN_URI ?>start"><?= START ?></a></li>
-                    <li id="logout"><a data-toggle="modal" data-backdrop="false" href="#confirm"><?= LOGOUT ?></a></li>
-                <? 
-                        insert_dialog_confirm("confirm", CONFIRM, DO_YOU_WANT_TO_LOGOUT, ADMIN_URI."logout");
-                    
+                    <li id="logout"><a href="#confirm" aria-haspopup="dialog" aria-controls="confirm"><?= LOGOUT ?></a></li>
+                <?
                     } else {
                         
                  ?>  
@@ -46,6 +44,20 @@
                  ?>                               
                 </ul>
             </div>
+            <? if (isset_get($_SESSION, 'logon', false)) { ?>
+            <dialog hidden id="confirm" aria-labelledby="confirm-label" aria-describedby="confirm-message"
+                    style="width: 560px; max-width: 90%; box-sizing: border-box; padding: 0; border: 0; border-radius: 6px">
+                <div class="modal-header">
+                    <button type="button" class="close" aria-label="<?= CANCEL ?>">×</button>
+                    <h3 id="confirm-label"><?= CONFIRM ?></h3>
+                </div>
+                <div class="modal-body" id="confirm-message"><?= DO_YOU_WANT_TO_LOGOUT ?></div>
+                <div class="modal-footer">
+                    <a class="btn btn-primary" href="<?= ADMIN_URI ?>logout"><?= YES ?></a>
+                    <button type="button" class="btn" autofocus><?= NO ?></button>
+                </div>
+            </dialog>
+            <? } ?>
             <?
                 require('gui/about.gui.php');
                 if(is_file(realpath('footer.php'))) {
@@ -53,8 +65,5 @@
                 }
             ?>
         </div>
-    <script>
-        $(document.documentElement).find('[rel="tooltip"]').tooltip();
-    </script>
     </body>
 </html>

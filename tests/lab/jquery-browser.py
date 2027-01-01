@@ -19,7 +19,79 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     server=subprocess.Popen(['/workspace/runtime/php','-d','display_errors=0','-S',addr,'-t',str(src)],stderr=subprocess.DEVNULL)
     try:
         browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
-        for group in ['index','admin']:
+        # Render the actual public templates with local labels and synthetic responses.
+        import re
+        labels = {'DOMAIN_ADMIN','LAST_N_DAYS'}
+        for template in ['index.php','gui/about.gui.php','gui/insights.gui.php']:
+            labels.update(re.findall(r'<\?=\s*([A-Z_]+)', (src/template).read_text()))
+        with (src/'config.php').open('a') as config:
+            config.write("""
+define('ADMIN_URI','/admin/');
+
+define('APP_URL','/');
+function set_system_locale($domain){}
+function isset_get($data,$key,$default){return $data[$key] ?? $default;}
+function insert_insights($type,$name,$days){include 'gui/insights.gui.php';}
+$_SESSION=['logon'=>isset($_GET['signed'])];
+""")
+            for label in sorted(labels-{'ADMIN_URI','APP_URI','APP_URL'}):
+                config.write(f"define('{label}','{label}');\n")
+        origin='http://'+addr
+        for width in [390,1280]:
+            public=browser.new_page(viewport={'width':width,'height':850})
+            public.set_default_timeout(3500)
+            failures=[]
+            public.on('pageerror',lambda e:failures.append(str(e)))
+            def serve(route):
+                url=route.request.url
+                if not url.startswith(origin+'/'):
+                    return route.abort()
+                path=url.split('?')[0].split('/')[-1]
+                states=['no_response','no_location','located','attainable','total']
+                series={k:[{'cum':1},{'cum':2}] for k in states}
+                if path=='logout':
+                    return route.fulfill(status=200,body='Logged out')
+                if path=='stats.php':
+                    return route.fulfill(json={'trace':{'counts':{'total':10},'ratios':dict.fromkeys(states,0.5)}})
+                if path=='ranks.php':
+                    return route.fulfill(json={'trace':{'best':1,'users':{'1':{'success':0.6}}}})
+                if path=='trends.php':
+                    return route.fulfill(json={'trace':{'counts':series,'ratios':series}})
+                if path=='translate.json.php':
+                    return route.fulfill(json={})
+                if path in ('index.js','index.css'):
+                    return route.fulfill(response=public.request.get(origin+'/min/?g='+path))
+                return route.continue_()
+            public.route('**/*',serve)
+            public.goto(origin+'/index.php')
+            assert public.locator('#confirm').count()==0
+            public.goto(origin+'/index.php?signed=1')
+            public.wait_for_function("document.querySelector('#s_total').textContent.trim()==='10'")
+            assert public.evaluate("typeof $.fn.modal === 'undefined'")
+            assert public.locator('[rel=tooltip]').count()==4
+            public.wait_for_function("document.querySelectorAll('.sparkline path').length > 0")
+            for trigger in public.locator('[rel=tooltip]').all():
+                trigger.focus()
+                public.locator('[role=tooltip]').wait_for()
+                assert public.locator('[role=tooltip]').inner_text().strip()
+                trigger.press('Escape')
+                assert public.locator('[role=tooltip]').count()==0
+            for action in ['Escape','button.btn','.close']:
+                public.click('#logout a')
+                public.locator('#confirm').wait_for()
+                assert public.locator('#confirm a').get_attribute('href')=='/admin/logout'
+                if action=='Escape':
+                    public.keyboard.press('Escape')
+                else:
+                    public.click('#confirm '+action)
+                public.locator('#confirm').wait_for(state='hidden')
+            public.click('#logout a')
+            public.click('#confirm a')
+            public.wait_for_url(origin+'/admin/logout')
+            assert not failures,failures
+            print('PASS public',width)
+            public.close()
+        for group in ['admin']:
             page=browser.new_page()
             errors=[]
             page.on('pageerror',lambda e:errors.append(e.stack))

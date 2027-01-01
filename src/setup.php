@@ -14,7 +14,7 @@
         <title>RescueMe</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link href="css/index.css" rel="stylesheet">
-        <script src="js/index.js?v=<?=substr(hash_file("sha256", __DIR__ . "/js/jquery.min.js"), 0, 16)?>"></script>
+        <script src="js/index.js?v=<?=substr(hash_file("sha256", __DIR__ . "/js/jquery.min.js"), 0, 16)?>-<?=substr(hash_file("sha256", __DIR__ . "/js/public.js"), 0, 16)?>"></script>
     </head>
     <body>
         <div class="container-narrow">
