@@ -62,7 +62,15 @@ and uses ANY_VALUE only in the ungrouped variant. Only sum is consumed there.
 Do not rely on its distinct user metric or deploy the lab generator.
 
 Compare JSON excluding generation time after each SQL fixture mutation, and
-assert independent category counts. Scope is one exercise with a global
+assert independent category counts. Start with one exercise with a global
 90-day and an operator 7-day query. The empty last-success warning remains.
 Before release, compare deployed SQL privately, package reviewed routines,
-verify grants and test multiple operators on the same reporting date.
+verify grants and review the intended visibility of global rankings.
+
+The second phase adds two open exercises for different operators on the
+same day. Check totals and daily trends globally and per operator before
+and after a late position changes the leader. Both SQL variants return
+global ranks for all three filters and a zero-total group with an empty
+identifier. Preserve this observation pending review. This checks 18 more
+HTTP pairs with sequential requests, without testing authenticated access
+or simultaneous writes.
