@@ -119,3 +119,23 @@ host and a signed-off retention policy before activation. The lab's data-only
 restore is a different path. Daily snapshots alone can lose up to a day of
 writes even when every run succeeds. Rehearse point-in-time recovery before
 setting a shorter loss target.
+
+### Transaction-boundary recovery
+
+The dashboard drill includes an independent MySQL 8.4 PITR fixture. It
+requires exclusive use of the synthetic server and the local 8.4 mysqlbinlog
+client. The test freezes writes around an encrypted base export and checks
+the log coordinate on both sides. It commits a position, rotates logs,
+records a delayed receipt and captures the stop position before an incorrect
+closure. A second server restores the base and replays the two closed logs
+to that boundary. The test compares case identity, reference, position and
+timestamps, and rejects missing or truncated inputs against an in-memory
+manifest before replay.
+
+This is a SQL-only fixture without dashboard triggers, provider calls or
+concurrent writers. Recovery coordinates, keys and checksums are ephemeral.
+The binlogs stay on the same host. Before deployment, test independent
+encrypted log shipping, authenticated manifests, snapshot consistency
+under writes, lag alarms, complete interval coverage and an isolated restore
+after loss of the source. Reconcile valid writes after the chosen boundary
+before switching traffic.

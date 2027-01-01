@@ -32,6 +32,8 @@ def restore(db, directory, source_port, sql, server, get, install, entries):
 
     expected = snapshot(source_port)
     backup = encrypted_export(dump_command())
+    from pitr import capture
+    replay = capture(sql, schema, lab)
     start = time.monotonic()
     with (work/'server.log').open('w') as log:
         subprocess.run(['bash',launcher,'--initialize-insecure'],cwd=work,stderr=log,check=True,timeout=60)
@@ -50,6 +52,7 @@ def restore(db, directory, source_port, sql, server, get, install, entries):
                 time.sleep(.1)
             else:
                 raise TimeoutError('MySQL startup')
+            replay()
             sql('84',f'CREATE DATABASE {db} CHARACTER SET utf8;'+use+'\n'+schema)
             sql('84',use+'\n'+backup.decode())
             if subprocess.check_output(dump_command(),timeout=30) != backup:
