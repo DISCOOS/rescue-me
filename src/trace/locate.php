@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <? 
 
     # Prevent Chrome Data Compression Proxy
@@ -19,6 +18,8 @@
 
     $missing = ($id === false ? false : Missing::get(decrypt_id($id)));
 
+    reject_closed_trace($missing);
+    echo '<!DOCTYPE html>';
     if($missing !== false) {
 
         set_system_locale(DOMAIN_TRACE, $missing->locale);

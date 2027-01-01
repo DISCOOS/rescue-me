@@ -21,6 +21,7 @@
     } else {
 
         $m = Missing::get(decrypt_id($id));
+        reject_closed_trace($m);
         
         if($m !== false)
         {

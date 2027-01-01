@@ -44,6 +44,7 @@ def req(who,path,post=None):
   else:q={}
   q['view']='/'.join(parts[1:])
  elif parts[0]=='sms':f='sms/handle.php';q=dict(request='callback',user=parts[2])
+ elif parts[0]=='e':f='trace/error.php';q=dict(zip('id code desc'.split(),parts[1:]))
  elif parts[0]=='a':f='trace/abort.php';q={'id':parts[1]}
  elif parts[0]=='l':f='trace/locate.php';q={'id':parts[1]}
  else:f='trace/report.php';q=dict(zip('id lat lon acc alt timestamp'.split(),parts[1:]))
@@ -188,3 +189,15 @@ if v=='84':
  assert sql("SELECT count(*) FROM logs WHERE CONCAT_WS(' ',message,context) REGEXP '6[01][.]25|[56][.]5([^0-9]|$)'")=='0'
  print('PASS position events omit coordinates and retain accuracy in both logs')
 print('PASS position data preserved after abort and operator close')
+
+for token in links:
+ h,b=req('new-device','/l/'+token)
+ print('Reopened trace offers tracking:', 'href="/a/'+token+'"' in b)
+ if v=='84':
+  assert '410 Gone' in h and 'closed' in b.lower() and '<script' not in b
+  before=sql('select count(*) from positions')
+  for path in ['/r/'+token+'/1/2/3/4/1700010000000','/e/'+token+'/2/synthetic']:
+   h,b=req('old-device',path)
+   assert '410 Gone' in h and 'closed' in b.lower()
+  assert sql('select count(*) from positions')==before
+  assert len(msgs())==5
