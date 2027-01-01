@@ -24,6 +24,26 @@ reference is `prod` at `b013c1b`. A branch update does not deploy a release.
 | Network protection | Firewall work and operational monitoring are separate from application changes. | Confirm DDoS coverage, origin exposure, firewall behavior and monitoring continuity before cutover. |
 | Independent status page | Local draft for `status.rescueme.io`. Streamdog behavior is the reference. | Confirm code reuse and hosting, preview independently and simulate operator alerts and recovery before DNS changes. |
 
+## Browser libraries and release contents
+
+- Test runs the frontend changes through `experiment/admin-buttons` at `b56a17e`.
+  This includes jQuery 3.7.1, validation, property editing, public UI changes
+  and a reduced admin Bootstrap bundle. Verify the complete release separately.
+- Keep Bootstrap 5 independent of server cutover. The custom tab experiment
+  (`experiment/admin-tabs`, `b2fc9d5`) remains unpublished on test. A local
+  Bootstrap 5.3.8 prototype needed explicit synchronization of focus, URL,
+  active panel and AJAX. Retest keyboard navigation and direct links across
+  settings, logs, users and cases before adopting locally hosted assets.
+- `experiment/release-assets` starts from `b56a17e`. Commit `0376a8f`
+  excludes the disabled Minify builder with jQuery 1.6.3. Commit `77e4e31`
+  separately excludes the old PHAR. Check consumers of the download in
+  `build/installer` before adopting this second change. Neither is deployed.
+  The clean combined tree passed release-policy.py, minify-etag.php,
+  jquery-browser.py and release.sh in the isolated lab. Source switching,
+  repeat activation, reversal and hotfix refusal do not cover database
+  failback or browser caches across upgrades. Check the actual release
+  manifest for stale files before promotion.
+
 ## Branch coverage
 
 The GitHub inventory also includes `dev`, `master` and `silex`. Their presence
