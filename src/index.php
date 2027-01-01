@@ -15,7 +15,7 @@
         <link rel="shortcut icon" href="img/favicon.ico" >
         <link rel="apple-touch-icon" href="<?=APP_URI?>img/rescueme-non-trans.png" >
         <link href="css/index.css" rel="stylesheet">
-        <script src="js/index.js"></script>
+        <script src="js/index.js?v=<?=substr(hash_file("sha256", __DIR__ . "/js/jquery.min.js"), 0, 16)?>"></script>
     </head>
 
     <body>
