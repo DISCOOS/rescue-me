@@ -149,9 +149,17 @@ transitions on a simulated five-minute clock and replays decrypted copies.
 Local hard links prevent name replacement during publication only. They do
 not enforce retention. This test uses both keyrings on the same host.
 
-For external testing, select an independently administered EEA object store
-with versioning and retention locks. Separate test and production. Isolate
-recovery keys from both the writer and storage account. Require a restricted
-writer, independent monitoring of contiguous verified coverage, authenticated
-manifests and a full restore with the source offline. Agree on retention,
-data processing terms and recovery objectives before provisioning.
+### Initial storage choice
+
+Use Linode Object Storage for the first external rehearsal, subject to
+separate provisioning approval. Verify the EEA endpoint, cost, processing
+terms, retention controls and versioning before creating anything. Use
+separate private test and production buckets and credentials. Keep recovery
+keys outside Linode. A provider outage or account lockout can affect both
+compute and backups. Revisit an independent copy before production.
+
+Implement an S3 upload step after local encryption. The current filesystem
+publisher alone cannot deliver objects. Test synthetic uploads, interrupted
+retries, protection against overwrite and deletion, independent lag alerts
+and a restore with the source offline. Keep test storage independent of
+server teardown. Resource deletion requires separate approval by name and ID.
