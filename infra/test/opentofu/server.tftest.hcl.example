@@ -1,0 +1,56 @@
+mock_provider "linode" {
+  mock_resource "linode_firewall" {
+    defaults = { id = "123" }
+  }
+}
+variables {
+  production_ipv4 = "198.51.100.7"
+  enabled         = true
+  admin_ipv4      = "192.0.2.42"
+  ssh_public_key  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA synthetic"
+}
+run "test" {
+  command = plan
+  assert {
+    condition     = linode_instance.test[0].label == "rescueme-test" && linode_firewall.test[0].label == "rescueme-test-fw" && linode_instance.test[0].firewall_id == 123 && linode_instance.test[0].type == "g6-nanode-1" && linode_instance.test[0].region == "se-sto" && !linode_instance.test[0].backups_enabled
+    error_message = "Unexpected server or firewall configuration."
+  }
+  assert {
+    condition     = linode_firewall.test[0].inbound_policy == "DROP" && linode_firewall.test[0].outbound_policy == "DROP" && length(linode_firewall.test[0].inbound) == 1 && one(linode_firewall.test[0].inbound).ports == "22" && one(one(linode_firewall.test[0].inbound).ipv4) == "192.0.2.42/32"
+    error_message = "Unexpected firewall rules."
+  }
+}
+run "reject_world" {
+  command = plan
+  variables { admin_ipv4 = "0.0.0.0/0" }
+  expect_failures = [var.admin_ipv4]
+}
+run "reject_invalid_key" {
+  command = plan
+  variables { ssh_public_key = "invalid-key" }
+  expect_failures = [var.ssh_public_key]
+}
+
+run "off" {
+  command = plan
+  variables {
+    enabled        = false
+    admin_ipv4     = null
+    ssh_public_key = null
+  }
+  assert {
+    condition     = length(linode_instance.test) == 0 && length(linode_firewall.test) == 0
+    error_message = "Disabled test plans must contain no resources."
+  }
+}
+run "reject_prod" {
+  command = plan
+  variables { admin_ipv4 = "198.51.100.7" }
+  expect_failures = [var.admin_ipv4]
+}
+
+run "reject_empty_exclusion" {
+  command = plan
+  variables { production_ipv4 = "" }
+  expect_failures = [var.production_ipv4]
+}

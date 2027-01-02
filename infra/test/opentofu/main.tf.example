@@ -1,0 +1,58 @@
+variable "production_ipv4" {
+  type     = string
+  nullable = false
+  validation {
+    condition     = can(cidrnetmask("${var.production_ipv4}/32")) && var.production_ipv4 != "0.0.0.0"
+    error_message = "Provide the verified production address for exclusion."
+  }
+}
+variable "enabled" {
+  type    = bool
+  default = false
+}
+variable "admin_ipv4" {
+  type    = string
+  default = null
+  validation {
+    condition     = var.enabled ? can(cidrnetmask("${var.admin_ipv4}/32")) && var.admin_ipv4 != "0.0.0.0" && var.admin_ipv4 != var.production_ipv4 : true
+    error_message = "Provide one operator IPv4 address distinct from production."
+  }
+}
+variable "ssh_public_key" {
+  type    = string
+  default = null
+  validation {
+    condition     = var.enabled ? can(regex("^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43}( [^\r\n]+)?$", trimspace(var.ssh_public_key))) : true
+    error_message = "Provide a public Ed25519 key."
+  }
+}
+resource "linode_firewall" "test" {
+  lifecycle { prevent_destroy = true }
+  count           = var.enabled ? 1 : 0
+  label           = "rescueme-test-fw"
+  inbound_policy  = "DROP"
+  outbound_policy = "DROP"
+  inbound {
+    label    = "admin-ssh"
+    action   = "ACCEPT"
+    protocol = "TCP"
+    ports    = "22"
+    ipv4     = ["${var.admin_ipv4}/32"]
+  }
+}
+resource "linode_instance" "test" {
+  lifecycle { prevent_destroy = true }
+  count                = var.enabled ? 1 : 0
+  label                = "rescueme-test"
+  region               = "se-sto"
+  type                 = "g6-nanode-1"
+  image                = "linode/debian13"
+  interface_generation = "legacy_config"
+  firewall_id          = linode_firewall.test[0].id
+  authorized_keys      = [trimspace(var.ssh_public_key)]
+  backups_enabled      = false
+  tags                 = ["rescueme-test"]
+}
+output "test_ipv4" {
+  value = [for server in linode_instance.test : one(server.ipv4)]
+}
