@@ -57,7 +57,7 @@ status below comes from the last recorded deployment.
 
 | Branch | Reviewed tip | In coordination history | Purpose and disposition |
 | --- | --- | --- | --- |
-| `modernize/php84` | `b29d500` | Yes | Coordination branch. Review the current tree before promotion. |
+| `modernize/php84` | `c569a24` | Yes | Coordination branch. Review the current tree before promotion. |
 | `prod` | `b013c1b` | Yes | Production reference. No changes during this review. |
 | `master` | `57e1b1b` | Yes | GitHub default and historical ancestor. Revisit after cutover. |
 | `dev` | `3aae4b6` | No | Historical divergence. No integration planned. |
@@ -74,6 +74,7 @@ status below comes from the last recorded deployment.
 | `experiment/admin-tabs` | `b2fc9d5` | No | Alternative from stack 6. Parked pending Bootstrap 5 review. |
 | `experiment/release-assets` | `77e4e31` | No | Cleanup from stack 6. Excludes Minify builder and PHAR. |
 | `cleanup/retire-phar` | `41ab996` | No | Extends release-assets. Includes the frontend stack through buttons. Local checks only. |
+| `experiment/tofu-test` | `fc8635c` | No | Inert Stockholm test examples and six mock plans. No live provisioning. |
 
 Review the cumulative diff before integrating cleanup. Merging its tip
 would bring all six frontend stages. The tabs experiment diverges at
@@ -99,9 +100,12 @@ Inventory reviewed on the coordination branch and the PHAR cleanup candidate.
 | `infra/test/package.py`, `infra/test/stage.py`, `tests/lab/stage.sh` | Retain file packaging and staging checks. These operate on the application files independently of PHAR distribution. |
 | `tests/lab/release.sh`, `infra/test/release-lab.yml`, `infra/test/activate-lab` | Retain local source switching, repeat activation, reversal and hotfix protection. Database recovery has its own drill. |
 
-The reviewed coordination tree has no tracked OpenTofu configuration
-files. Locate and verify the separate provisioning source before any future
-infrastructure run. No provisioning or server inspection was part of this review.
+The [OpenTofu rehearsal](https://github.com/DISCOOS/rescue-me/tree/fc8635c/infra/test/opentofu)
+preserves a sanitized SSH-only baseline. The operator copy additionally
+uses an HTTPS override and different address output handling. Reconcile
+effective rules and state before planning. No Linode calls were made.
+The root ignore rule for `test` also matches `infra/test`. Check new files
+explicitly and keep credentials, state, plans and local settings private.
 
 ## Release decisions
 
