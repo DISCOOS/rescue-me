@@ -1,0 +1,9 @@
+resource "linode_firewall" "test" {
+  inbound {
+    label    = "admin-ssh"
+    action   = "ACCEPT"
+    protocol = "TCP"
+    ports    = "22,80,443"
+    ipv4     = ["${var.admin_ipv4}/32"]
+  }
+}

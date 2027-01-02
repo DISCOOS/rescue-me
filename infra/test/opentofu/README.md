@@ -29,10 +29,21 @@ shape only. The production exclusion address is a required operator input.
 The output assumes one IPv4 address per server. The operator copy uses
 flatten instead. Check address selection before using either with real data.
 
-The operator checkout also has an HTTPS override replacing the SSH-only
-rule with TCP 22, 80 and 443 from the same operator IPv4 /32. It retains
-default-deny egress. That override is outside this baseline and untested
-here. Omitting it on an existing host could interrupt web access.
+## Operator web access rehearsal
+
+Repeat the instructions above in a fresh directory. Before initialization,
+copy `https_override.tf.example` as `https_override.tf` and replace the
+scratch copy of `server.tftest.hcl` with `https.tftest.hcl.example`.
+The override replaces the SSH rule. Its historical label still says admin-ssh.
+The expected rule allows TCP 22, 80 and 443 from one operator IPv4 /32.
+Both default policies drop traffic. No outbound exceptions are expected.
+
+Six mock plans passed for each profile. The web assertions also rejected
+a /24 source, an extra database port, UDP and a missing web port pair.
+This checks planned configuration only. The operator creation check in
+ops.py requires port 22 alone. Keep creation SSH-only. Review web access
+as a separate change after verifying the existing firewall and attachment.
+Do not bypass the creation check or apply this fixture to an existing host.
 
 Before any live work, reconcile the effective configuration, private state,
 server identity, firewall associations and current operator address through
