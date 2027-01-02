@@ -51,9 +51,57 @@ reference is `prod` at `b013c1b`. A branch update does not deploy a release.
 
 ## Branch coverage
 
-The GitHub inventory also includes `dev`, `master` and `silex`. Their presence
-alone does not establish active work. Track new tasks here even before they
-have a branch. Distinguish proposed work from verified commits.
+GitHub snapshot before this documentation update. The coordination row
+identifies the reviewed parent. Inclusion means Git ancestry only. The test
+status below comes from the last recorded deployment.
+
+| Branch | Reviewed tip | In coordination history | Purpose and disposition |
+| --- | --- | --- | --- |
+| `modernize/php84` | `b29d500` | Yes | Coordination branch. Review the current tree before promotion. |
+| `prod` | `b013c1b` | Yes | Production reference. No changes during this review. |
+| `master` | `57e1b1b` | Yes | GitHub default and historical ancestor. Revisit after cutover. |
+| `dev` | `3aae4b6` | No | Historical divergence. No integration planned. |
+| `silex` | `3b25c04` | No | Historical prototype. Outside the migration scope. |
+| `modernize/admin-assets-351ceeb` | `af92b8e` | Yes | Already in the coordination history. No separate merge needed. |
+| `fix/nexmo-auth` | `647273a` | No | Separate SMS candidate. Keep provider verification independent. |
+| `experiment/shared-statistics` | `c8990c3` | No | Optional statistics experiment. Preserve existing calculations. |
+| `experiment/jquery-371` | `d1619b5` | No | Frontend stack 1. jQuery and asset versions. |
+| `experiment/admin-validation` | `bc5f381` | No | Frontend stack 2. Validation and jQuery UI removal. |
+| `experiment/property-editor` | `6f3719d` | No | Frontend stack 3. Settings editor and HTTP response handling. |
+| `experiment/public-bootstrap` | `50d5a47` | No | Frontend stack 4. Public JavaScript changes. |
+| `experiment/admin-bootstrap` | `05a0752` | No | Frontend stack 5. Reduced admin plugins. |
+| `experiment/admin-buttons` | `b56a17e` | No | Frontend stack 6. Last recorded test deployment. |
+| `experiment/admin-tabs` | `b2fc9d5` | No | Alternative from stack 6. Parked pending Bootstrap 5 review. |
+| `experiment/release-assets` | `77e4e31` | No | Cleanup from stack 6. Excludes Minify builder and PHAR. |
+| `cleanup/retire-phar` | `41ab996` | No | Extends release-assets. Includes the frontend stack through buttons. Local checks only. |
+
+Review the cumulative diff before integrating cleanup. Merging its tip
+would bring all six frontend stages. The tabs experiment diverges at
+`b56a17e`. Keep it separate. Recheck branch tips with
+`git ls-remote --symref origin HEAD 'refs/heads/*'` against the GitHub SSH
+remote and verify ancestry with `git merge-base --is-ancestor` after fetching.
+Refresh the table when a branch changes. Record planned work above even
+before a branch exists.
+
+## Build, test and deployment tooling
+
+Inventory reviewed on the coordination branch and the PHAR cleanup candidate.
+
+| Entry point | Evidence and decision |
+| --- | --- |
+| `Vagrantfile` | Targets the old precise64 VM. No invocation found in infra or tests. Candidate for retirement after checking any manual use. |
+| `rescueme`, `rescueme.php`, `build/cli.php` | Historical CLI for configuration and database operations. The PHP 8.4 syntax check failed in `build/inc/build.inc.php`. Keep database commands out of automation pending review of manual dependencies. |
+| `src/classes/RescueMe/Build.php` | Includes the old CLI from its configure method. No direct caller found in the inspected application PHP. Check dynamic and external callers before removal. |
+| `src/setup.php` | The configuration template includes this fallback when VERSION is absent. Preserve it and test missing-version behavior separately. |
+| `build/installer`, `src/installer`, `src/rescueme.phar` | Retired in the cleanup candidate. Check a fresh release tree and exclude stale downloads when switching versions. |
+| `infra/test/local/build`, `infra/test/local/run` | Retain the local Ansible rehearsal and synthetic checks. The build script here is distinct from the old PHP CLI. |
+| `tests/lab/setup`, `tests/lab/run` | Retain the prepared regression lab. See [lab prerequisites](tests/lab/README.md) before running. |
+| `infra/test/package.py`, `infra/test/stage.py`, `tests/lab/stage.sh` | Retain file packaging and staging checks. These operate on the application files independently of PHAR distribution. |
+| `tests/lab/release.sh`, `infra/test/release-lab.yml`, `infra/test/activate-lab` | Retain local source switching, repeat activation, reversal and hotfix protection. Database recovery has its own drill. |
+
+The reviewed coordination tree has no tracked OpenTofu configuration
+files. Locate and verify the separate provisioning source before any future
+infrastructure run. No provisioning or server inspection was part of this review.
 
 ## Release decisions
 
